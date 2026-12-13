@@ -353,7 +353,7 @@ function renderDaily(recipe, random = false) {
     <div class="daily-body">
       <p class="daily-label">${random ? "Случайный рецепт" : "Рецепт дня · " + date}</p>
       <h2>${escapeHtml(recipe.title)}</h2>
-      <div class="badges">${recipeBadges(recipe)}</div>
+      <div class="badges">${recipeBadges(recipe, 4)}</div>
       <p class="daily-meta">${[recipe.time ? recipe.time + " мин" : "", recipe.category, (recipe.ingredients || []).length + " ингредиентов"].filter(Boolean).join(" · ")}</p>
       ${recipe.description ? `<p class="daily-desc">${escapeHtml(recipe.description)}</p>` : ""}
       <div class="daily-actions">

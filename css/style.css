@@ -603,76 +603,172 @@ form textarea { resize: vertical; line-height: 1.5; }
 #fav-btn.pop { animation: pop .45s ease; }
 @keyframes pop { 30% { transform: scale(1.12); } 60% { transform: scale(.96); } }
 
-/* ---------- 16. Режим «Готовлю» ---------- */
+/* ---------- 16. Режим «Приготовить» ---------- */
+.btn-cook-big {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; margin-top: 16px; padding: 16px 24px; min-height: 64px;
+  font-size: 22px; letter-spacing: .3px;
+  background: linear-gradient(135deg, #a57a5a, #7d5638);
+  box-shadow: 0 5px 0 #5f3f27, 0 10px 24px rgba(110, 76, 52, .35);
+  position: relative; overflow: hidden;
+}
+.btn-cook-big .icon { width: 34px; height: 34px; }
+.btn-cook-big::after {                       /* блик пробегает по кнопке */
+  content: ""; position: absolute; top: 0; bottom: 0; width: 60px; left: -80px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
+  transform: skewX(-20deg); animation: shine 3.2s ease-in-out infinite;
+}
+@keyframes shine { 60%, 100% { left: 120%; } }
+.btn-cook-big:active { transform: translateY(4px); box-shadow: 0 1px 0 #5f3f27; }
+
 .cook-mode {
   position: fixed; inset: 0; z-index: 200;
-  display: none; flex-direction: column; gap: 14px;
-  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: none; flex-direction: column; gap: 12px;
+  padding: 14px max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   background: var(--beige) url("tray.svg") 0 0 / 300px 270px;
   overflow-y: auto;
 }
-.cook-mode.open { display: flex; }
-.cook-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 900px; width: 100%; margin: 0 auto; }
+.cook-mode.open { display: flex; animation: cookIn .45s ease; padding-bottom: calc(16px + var(--dock-h, 0px)); }
+body { padding-bottom: var(--dock-h, 0px); }   /* место под панель таймеров внизу */
+@keyframes cookIn { from { opacity: 0; transform: scale(.96); } }
+.cook-mode > * { max-width: 900px; width: 100%; margin-left: auto; margin-right: auto; flex-shrink: 0; }
+.cook-top { display: flex; align-items: center; gap: 12px; }
 .cook-close {
-  width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
-  background: var(--cream); color: var(--accent-dark); font-size: 26px; box-shadow: var(--shadow);
+  width: 46px; height: 46px; flex: none; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--cream); color: var(--accent-dark); font-size: 28px; box-shadow: var(--shadow);
 }
-.cook-title { flex: 1; min-width: 180px; margin: 0; font-family: "Cormorant Garamond", serif; font-size: 26px; font-weight: 700; color: var(--accent-dark); }
-.cook-ingr { width: 100%; background: var(--cream); border-radius: 12px; padding: 8px 14px; }
+.cook-title { flex: 1; margin: 0; font-family: "Cormorant Garamond", serif; font-size: 26px; font-weight: 700; line-height: 1.1; color: var(--accent-dark); }
+.cook-progress { position: relative; height: 26px; border-radius: 999px; background: var(--cream); border: 1.5px solid var(--lace); overflow: hidden; }
+.cook-progress-fill {
+  position: absolute; inset: 0 auto 0 0; width: 0;
+  background: repeating-linear-gradient(45deg, var(--accent) 0 10px, #b88b69 10px 20px);
+  background-size: 28px 28px; animation: stripes 1s linear infinite;
+  transition: width .6s cubic-bezier(.3, 1.4, .5, 1);
+}
+@keyframes stripes { to { background-position: 28px 0; } }
+.cook-percent { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--text); mix-blend-mode: multiply; }
+.cook-ingr { background: var(--cream); border-radius: 12px; padding: 8px 14px; }
 .cook-ingr summary { cursor: pointer; font-weight: 700; color: var(--accent-dark); }
 .cook-ingr ul { columns: 2; margin: 8px 0 0; padding-left: 18px; }
-.cook-progress { display: flex; gap: 6px; max-width: 900px; width: 100%; margin: 0 auto; }
-.cook-progress span { flex: 1; height: 6px; border-radius: 9px; background: var(--lace); opacity: .5; transition: background .3s, opacity .3s; }
-.cook-progress span.done { background: var(--accent); opacity: .7; }
-.cook-progress span.now { background: var(--accent); opacity: 1; }
-.cook-card { max-width: 900px; width: 100%; margin: 0 auto; padding: 30px 34px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.cook-card.slide-left { animation: slideL .35s ease; }
-.cook-card.slide-right { animation: slideR .35s ease; }
-@keyframes slideL { from { opacity: 0; transform: translateX(40px); } }
-@keyframes slideR { from { opacity: 0; transform: translateX(-40px); } }
-.cook-num { margin: 0; font-weight: 700; color: var(--accent); }
-.cook-text { font-size: clamp(22px, 3.2vw, 32px); line-height: 1.4; margin: 10px 0 16px; color: var(--text); }
-.cook-timer-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-.cook-timer-btn { font-size: 16px; padding: 10px 20px; }
-.cook-nav { display: flex; gap: 12px; max-width: 900px; width: 100%; margin: 0 auto; }
-.cook-nav .btn { flex: 1; min-height: 54px; }
-.cook-nav .btn:disabled { opacity: .4; cursor: default; }
-.cook-timers { display: flex; flex-direction: column; gap: 10px; max-width: 900px; width: 100%; margin: 0 auto; }
-.cook-timers:empty { display: none; }
-
-/* Таймер: часы с бегущей секундной стрелкой и кольцом оставшегося времени */
-.timer {
-  display: flex; align-items: center; gap: 14px;
-  background: var(--cream); border: 1.5px solid var(--lace); border-radius: 18px; padding: 10px 14px;
-  box-shadow: var(--shadow); animation: appear .3s ease;
+.cook-stage { flex: 1 0 auto; display: flex; perspective: 1400px; }
+.cook-card { width: 100%; padding: 30px 34px; display: flex; flex-direction: column; justify-content: center; transform-origin: left center; }
+.cook-card.appear { animation: cardAppear .5s ease; }
+.cook-card.turn-next { animation: turnNext .55s cubic-bezier(.2, .7, .3, 1); }
+.cook-card.turn-prev { animation: turnPrev .55s cubic-bezier(.2, .7, .3, 1); transform-origin: right center; }
+@keyframes cardAppear { from { opacity: 0; transform: translateY(20px); } }
+@keyframes turnNext { from { transform: rotateY(-70deg); opacity: .2; box-shadow: 30px 0 40px rgba(60, 40, 20, .35); } }
+@keyframes turnPrev { from { transform: rotateY(70deg); opacity: .2; } }
+.cook-num { margin: 0; font-family: "Cormorant Garamond", serif; font-size: 22px; font-weight: 700; color: var(--accent); }
+.cook-text { font-size: clamp(22px, 3.2vw, 32px); line-height: 1.4; margin: 8px 0 18px; color: var(--text); }
+.cook-text span { display: inline-block; animation: word .4s ease both; }
+@keyframes word { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+.cook-timer-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.timer-start {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 22px 10px 12px; min-height: 64px;
+  font: inherit; font-size: 17px; font-weight: 700; text-align: left;
+  color: #fff; background: linear-gradient(135deg, #b4543d, #8f3a28);
+  border: none; border-radius: 999px; cursor: pointer;
+  box-shadow: 0 4px 0 #6b2a1c, 0 8px 18px rgba(143, 58, 40, .35);
+  animation: callout 2s ease-in-out infinite;
 }
-.clock { width: 70px; height: 70px; flex: none; overflow: visible; }
+.timer-start span { display: flex; flex-direction: column; line-height: 1.15; }
+.timer-start b { font-size: 14px; font-weight: 600; opacity: .9; }
+.timer-start .clock { width: 44px; height: 44px; }
+.timer-start .clock .face { fill: #fff; }
+.timer-start:active { transform: translateY(3px); box-shadow: 0 1px 0 #6b2a1c; }
+.timer-start.launched { animation: none; background: var(--accent); box-shadow: none; }
+@keyframes callout { 50% { transform: scale(1.04); } }
+.cook-nav { display: flex; gap: 12px; }
+.cook-nav .btn { flex: 1; min-height: 58px; font-size: 19px; }
+.cook-nav .btn:disabled { opacity: .4; cursor: default; }
+
+/* Экран «Приятного аппетита» */
+.cook-mode.finished .cook-stage, .cook-mode.finished .cook-nav, .cook-mode.finished .cook-ingr { display: none; }
+.cook-finish { text-align: center; padding: 30px 10px; animation: cardAppear .6s ease; }
+.cook-finish h2 { font-size: 44px; margin: 10px 0; }
+.finish-plate {
+  width: 170px; height: 170px; margin: 0 auto; border-radius: 50%;
+  background: url("../img/dishes/cookies-default-0.jpg") center / 260% no-repeat;
+  border: 6px solid #fff; box-shadow: 0 0 0 3px var(--lace), 0 14px 30px rgba(60, 40, 20, .3);
+  animation: plateSpin 1.2s cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes plateSpin { from { transform: scale(0) rotate(-200deg); } }
+
+/* ---------- Таймеры: панель вверху экрана ---------- */
+.timer-dock {
+  position: fixed; z-index: 300; bottom: max(10px, env(safe-area-inset-bottom)); right: 10px;
+  width: min(420px, calc(100vw - 20px));
+  display: flex; flex-direction: column-reverse; gap: 8px; pointer-events: none;
+}
+.timer {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(251, 247, 241, .97); border: 1.5px solid var(--lace); border-radius: 18px; padding: 10px 12px;
+  box-shadow: 0 10px 30px rgba(60, 40, 20, .28);
+}
+.timer.start { animation: dropIn .6s cubic-bezier(.2, 1.5, .4, 1); }
+.timer.leaving { animation: leave .3s ease forwards; }
+@keyframes dropIn { from { transform: translateY(120%) scale(.8); opacity: 0; } }
+@keyframes leave { to { transform: translateX(110%); opacity: 0; } }
+.clock { width: 64px; height: 64px; flex: none; overflow: visible; }
 .clock .face { fill: #fff; stroke: var(--lace); stroke-width: 3; }
-.clock .ring { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
-.clock .ticks line { stroke: var(--lace-dark); stroke-width: 2; stroke-linecap: round; }
-.clock .bells circle { fill: var(--lace-dark); }
-.clock .hand-min { stroke: var(--text); stroke-width: 3.5; stroke-linecap: round; transform-origin: 50px 52px; }
-.clock .hand-sec { stroke: #b4543d; stroke-width: 1.6; stroke-linecap: round; transform-origin: 50px 52px; }
+.clock .ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.clock .ticks line { stroke: var(--lace-dark); stroke-width: 2.4; stroke-linecap: round; }
+.clock .bells path { fill: var(--lace-dark); stroke: var(--lace-dark); stroke-width: 2; stroke-linecap: round; }
+.clock .legs path { stroke: var(--lace-dark); stroke-width: 4; stroke-linecap: round; }
+.clock .hand-min { stroke: var(--text); stroke-width: 4; stroke-linecap: round; transform-origin: 50px 52px; transition: transform .2s linear; }
+.clock .hand-sec { stroke: #b4543d; stroke-width: 1.8; stroke-linecap: round; transform-origin: 50px 52px; }
 .clock .pin { fill: #b4543d; }
 .timer.running .hand-sec { animation: spin 60s steps(60) infinite; }
+.timer.paused { opacity: .75; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.timer.ringing { border-color: var(--accent); background: #f8e6dc; }
-.timer.ringing .clock { animation: shake .5s ease-in-out infinite; }
-.timer.ringing .bells { animation: bells .25s linear infinite; transform-origin: 50px 14px; }
-@keyframes shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
-@keyframes bells { 50% { transform: translateY(-2px); } }
-.timer-info { flex: 1; display: flex; flex-direction: column; }
-.timer-left { font-size: 28px; font-variant-numeric: tabular-nums; color: var(--accent-dark); }
-.timer-info span { font-size: 13px; color: var(--text-soft); }
+.timer-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.timer-title { font-size: 12px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timer-left { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-dark); transition: color .2s, transform .2s; }
+.timer-bar { height: 8px; border-radius: 9px; background: var(--beige); overflow: hidden; }
+.timer-bar span { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #c9a47f, var(--accent)); transition: width .2s linear; }
 .timer-buttons { display: flex; gap: 6px; }
 .timer-buttons button {
   min-width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid var(--lace-dark);
   background: #fff; color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; padding: 0 12px;
 }
+
+/* Последние 10 секунд: тряска нарастает, цифры красные и пульсируют */
+.timer.urgent { border-color: #c0392b; background: #fff1ec; animation: urgentGlow .5s ease-in-out infinite alternate; }
+.timer.urgent .clock { animation: shakeHard .18s linear infinite; }
+.timer.urgent .timer-left { color: #c0392b; animation: beat 1s ease-in-out infinite; }
+.timer.urgent .timer-bar span { background: linear-gradient(90deg, #e67e22, #c0392b); }
+.timer.urgent .clock .ring { stroke: #c0392b; }
+@keyframes shakeHard {
+  25% { transform: rotate(calc(var(--shake, .5) * -14deg)) translateX(calc(var(--shake, .5) * -2px)); }
+  75% { transform: rotate(calc(var(--shake, .5) * 14deg)) translateX(calc(var(--shake, .5) * 2px)); }
+}
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } }
+@keyframes urgentGlow { to { box-shadow: 0 0 0 4px rgba(192, 57, 43, .35), 0 10px 30px rgba(192, 57, 43, .4); } }
+
+/* Время вышло: будильник звенит и прыгает */
+.timer.ringing { border-color: #c0392b; background: #ffe4db; animation: urgentGlow .3s ease-in-out infinite alternate; }
+.timer.ringing .clock { animation: alarm .12s linear infinite; }
+.timer.ringing .bells { animation: bells .1s linear infinite; transform-origin: 50px 14px; }
+.timer.ringing .timer-left { color: #c0392b; }
+.timer.ringing .timer-bar span { width: 100% !important; background: #c0392b; }
+@keyframes alarm { 0% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(12deg) translateY(-3px); } 100% { transform: rotate(-12deg); } }
+@keyframes bells { 50% { transform: translateY(-3px) rotate(4deg); } }
+/* Красная пульсирующая рамка по краям экрана, пока таймер «горит» */
+body.timer-alarm .timer-dock::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  box-shadow: inset 0 0 0 0 rgba(192, 57, 43, 0); animation: edge .6s ease-in-out infinite alternate;
+}
+@keyframes edge { to { box-shadow: inset 0 0 40px 8px rgba(192, 57, 43, .45); } }
+
 @media (max-width: 600px) {
   .cook-card { padding: 22px 18px; }
   .cook-ingr ul { columns: 1; }
-  .clock { width: 58px; height: 58px; }
+  .timer-dock { right: 8px; left: 8px; width: auto; }
+  .clock { width: 54px; height: 54px; }
+  .timer-left { font-size: 26px; }
+  .btn-cook-big { font-size: 20px; }
 }
 
 /* ---------- 17. «Живые» анимации ---------- */
@@ -685,12 +781,36 @@ form textarea { resize: vertical; line-height: 1.5; }
 .card-picture img { transition: transform .6s ease; }
 .recipe-card:hover .card-picture img { transform: scale(1.07) rotate(-1.2deg); }
 
-/* Плавающие продукты на фоне: листики, ягоды, горошины перца, бадьян */
+/* Фон: падающие кружевные розетки, специи, искорки муки */
 .floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.floaters span { position: absolute; top: -60px; opacity: .55; animation: drift linear infinite; }
-.floaters svg { display: block; animation: sway 5s ease-in-out infinite alternate; }
-@keyframes drift { to { transform: translateY(calc(100vh + 120px)); } }
-@keyframes sway { from { transform: translateX(-14px) rotate(-20deg); } to { transform: translateX(14px) rotate(25deg); } }
+.floaters span { position: absolute; top: -70px; opacity: .8; animation: drift linear infinite; filter: drop-shadow(0 3px 3px rgba(90, 60, 30, .18)); }
+.floaters svg { display: block; animation: sway 4s ease-in-out infinite alternate; }
+.floaters svg.spin { animation: sway 4s ease-in-out infinite alternate, twirl 9s linear infinite; }
+@keyframes drift { to { transform: translateY(calc(100vh + 140px)); } }
+@keyframes sway { from { translate: -22px 0; rotate: -25deg; } to { translate: 22px 0; rotate: 30deg; } }
+@keyframes twirl { to { transform: rotate(360deg); } }
+.floaters i {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 6px 2px rgba(255, 248, 230, .9);
+  animation: twinkle ease-in-out infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: .9; transform: scale(1); } }
+
+/* ---------- 19. Перелистывание страницы книги ---------- */
+html { background: #cdb79c; }                       /* «обложка» под страницей */
+html.page-leave, html.page-enter { perspective: 1800px; perspective-origin: 0 50vh; overflow-x: hidden; }
+html.page-leave body { transform-origin: left center; animation: pageOut .52s cubic-bezier(.5, 0, .9, .6) forwards; }
+html.page-leave body::after, html.page-enter body::after {
+  content: ""; position: fixed; inset: 0; z-index: 500; pointer-events: none;
+}
+html.page-leave body::after { background: linear-gradient(90deg, rgba(60, 40, 20, 0), rgba(60, 40, 20, .55)); animation: shade .52s ease-in forwards; }
+html.page-enter body { transform-origin: left center; animation: pageIn .75s cubic-bezier(.2, .8, .3, 1); }
+html.page-enter body::after { background: linear-gradient(90deg, rgba(60, 40, 20, .45), rgba(60, 40, 20, 0) 60%); animation: shadeAway .75s ease-out forwards; }
+@keyframes pageOut { to { transform: rotateY(-88deg); } }
+@keyframes shade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pageIn { from { transform: rotateY(18deg); } }
+@keyframes shadeAway { to { opacity: 0; } }
+
 main, .site-header, .site-footer { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {

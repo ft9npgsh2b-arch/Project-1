@@ -142,13 +142,13 @@ function createRecipeCard(recipe, onClick) {
 
 // ---------- 6. Всплывающее окно с полным рецептом ----------
 // Значки: сложность, приём пищи, способ приготовления
-function recipeBadges(recipe) {
+function recipeBadges(recipe, limit = 99) {
   const m = classifyRecipe(recipe);
   const items = [
     [m.difficulty, DIFFICULTY_NAMES[m.difficulty]],
     ...m.meals.map(x => [x, MEAL_NAMES[x]]),
     ...m.methods.map(x => [x, METHOD_NAMES[x]])
-  ];
+  ].slice(0, limit);
   return items.map(([key, text]) => `<span class="badge">${icon(key, 18)}${text}</span>`).join("");
 }
 
@@ -179,8 +179,8 @@ function openRecipeModal(recipe) {
     ${recipe.time ? `<p class="time">Время приготовления: ${escapeHtml(recipe.time)} мин</p>` : ""}
     ${recipe.subtitle ? `<p class="subtitle">${escapeHtml(recipe.subtitle)}</p>` : ""}
     ${recipe.description ? `<p class="description">${escapeHtml(recipe.description)}</p>` : ""}
+    <button class="btn btn-cook-big" id="cook-btn">${icon("pot", 34)}Приготовить</button>
     <div class="modal-actions">
-      <button class="btn btn-cook" id="cook-btn">Готовлю! Шаги и таймеры</button>
       <button class="btn btn-ghost" id="fav-btn"></button>
       <button class="btn btn-ghost" id="shop-btn">Создать список покупок</button>
     </div>
@@ -258,14 +258,36 @@ function closeRecipeModal() {
   document.body.style.overflow = "";
 }
 
-// ---------- 7. Плавающие продукты на фоне (анимация) ----------
-// Листик, ягода, горошина перца, бадьян и цветок медленно падают и покачиваются.
+// ---------- 7. Анимация фона: кружевные розетки, специи и искорки муки ----------
+// Кружевные салфетки-розетки медленно кружатся и падают, вместе с ними —
+// звёздочки бадьяна, палочки корицы, вишенки, венчики и деревянные ложки.
+// Мерцающие искорки — как мука в луче света.
+
+function laceRosette(size) {
+  const petals = Array.from({ length: 12 }, (_, i) =>
+    `<ellipse cx="20" cy="7" rx="3.4" ry="6.5" transform="rotate(${i * 30} 20 20)"/>`).join("");
+  const holes = Array.from({ length: 12 }, (_, i) =>
+    `<circle cx="${20 + Math.cos(i * Math.PI / 6) * 13}" cy="${20 + Math.sin(i * Math.PI / 6) * 13}" r="1.3"/>`).join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40"><g fill="#fbf6ee" stroke="#c4a383" stroke-width=".8">${petals}</g>` +
+    `<circle cx="20" cy="20" r="11" fill="#fbf6ee" stroke="#c4a383" stroke-width=".8"/><g fill="#d8c2a6">${holes}</g>` +
+    `<circle cx="20" cy="20" r="6" fill="none" stroke="#c4a383" stroke-width=".8" stroke-dasharray="1.2 1.5"/><circle cx="20" cy="20" r="2.4" fill="#c4a383"/></svg>`;
+}
+
 const FLOATER_SHAPES = [
-  '<svg width="26" height="18" viewBox="0 0 26 18"><path d="M1 9C6 0 20 0 25 9 20 18 6 18 1 9Z" fill="#8aa35a"/><path d="M2 9H23" stroke="#5f7a3a"/></svg>',
-  '<svg width="22" height="26" viewBox="0 0 22 26"><path d="M11 10C12 4 15 2 19 1" stroke="#6b7d3a" fill="none" stroke-width="1.5"/><circle cx="9" cy="17" r="7" fill="#b03a44"/><circle cx="7" cy="15" r="2" fill="#fff" opacity=".5"/></svg>',
-  '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#5a4030"/><circle cx="4.5" cy="4.5" r="1.5" fill="#a08068"/></svg>',
-  '<svg width="30" height="30" viewBox="0 0 30 30"><g fill="#a0663a">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="15" cy="7" rx="3" ry="7" transform="rotate(${a} 15 15)"/>`).join("") + '</g><circle cx="15" cy="15" r="3" fill="#6b3f22"/></svg>',
-  '<svg width="24" height="24" viewBox="0 0 24 24"><g fill="#efd9c3" stroke="#c9a88a">' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="12" cy="6" rx="4" ry="6" transform="rotate(${a} 12 12)"/>`).join("") + '</g><circle cx="12" cy="12" r="2.5" fill="#d9a441"/></svg>'
+  () => laceRosette(30 + Math.random() * 26),
+  () => laceRosette(22 + Math.random() * 14),
+  // бадьян
+  () => '<svg width="30" height="30" viewBox="0 0 30 30"><g fill="#9a5e34">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="15" cy="7" rx="3" ry="7" transform="rotate(${a} 15 15)"/>`).join("") + '</g><circle cx="15" cy="15" r="3" fill="#5e341a"/></svg>',
+  // палочка корицы
+  () => '<svg width="40" height="14" viewBox="0 0 40 14"><rect x="1" y="2" width="38" height="10" rx="5" fill="#a0612f"/><path d="M3 5H37M3 9H37" stroke="#7a431c" stroke-width="1"/><ellipse cx="37" cy="7" rx="2.5" ry="5" fill="#c27f45"/></svg>',
+  // две вишенки
+  () => '<svg width="30" height="34" viewBox="0 0 30 34"><path d="M10 22C12 12 16 6 22 2M20 24C20 14 21 8 22 2" stroke="#5f7a2f" fill="none" stroke-width="1.6"/><path d="M22 2c4 0 7 2 6 5-4 0-6-2-6-5Z" fill="#6f9a3a"/><circle cx="9" cy="25" r="7" fill="#a5202f"/><circle cx="21" cy="26" r="7" fill="#bb2a37"/><circle cx="6.5" cy="22.5" r="2" fill="#fff" opacity=".6"/><circle cx="18.5" cy="23.5" r="2" fill="#fff" opacity=".6"/></svg>',
+  // венчик
+  () => '<svg width="18" height="44" viewBox="0 0 18 44"><path d="M9 26V43" stroke="#8a6a4e" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#b9b4ad" stroke-width="1.2"><path d="M9 26C1 20 1 4 9 1C17 4 17 20 9 26Z"/><path d="M9 26C5 18 5 6 9 1C13 6 13 18 9 26Z"/><path d="M9 1V26"/></g></svg>',
+  // деревянная ложка
+  () => '<svg width="16" height="50" viewBox="0 0 16 50"><ellipse cx="8" cy="9" rx="7" ry="9" fill="#c99560"/><ellipse cx="8" cy="9" rx="4.5" ry="6.5" fill="#b07e48"/><rect x="6.5" y="17" width="3" height="32" rx="1.5" fill="#c99560"/></svg>',
+  // кружевное сердечко
+  () => '<svg width="26" height="24" viewBox="0 0 26 24"><path d="M13 22C3 15 1 10 1 7a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 3-2 8-12 15Z" fill="#f6e3e0" stroke="#c48a8a" stroke-width="1" stroke-dasharray="1.5 1.5"/><circle cx="8" cy="8" r="1.3" fill="#d9a5a5"/><circle cx="18" cy="8" r="1.3" fill="#d9a5a5"/><circle cx="13" cy="14" r="1.3" fill="#d9a5a5"/></svg>'
 ];
 
 function startFloaters() {
@@ -273,23 +295,55 @@ function startFloaters() {
   const layer = document.createElement("div");
   layer.className = "floaters";
   layer.setAttribute("aria-hidden", "true");
-  const count = window.innerWidth < 600 ? 7 : 14;
-  for (let i = 0; i < count; i++) {
+  const small = window.innerWidth < 600;
+  // Падающие предметы
+  for (let i = 0; i < (small ? 14 : 24); i++) {
     const span = document.createElement("span");
-    span.innerHTML = FLOATER_SHAPES[i % FLOATER_SHAPES.length];
-    const duration = 22 + Math.random() * 20;
+    span.innerHTML = FLOATER_SHAPES[i % FLOATER_SHAPES.length]();
+    const duration = 11 + Math.random() * 13;
     span.style.left = Math.random() * 100 + "%";
     span.style.animationDuration = duration + "s";
     span.style.animationDelay = -Math.random() * duration + "s";   // чтобы сразу были на экране
-    span.firstChild.style.animationDuration = 3 + Math.random() * 4 + "s";
+    const inner = span.firstChild;
+    inner.style.animationDuration = 2.5 + Math.random() * 3 + "s";
+    if (i % FLOATER_SHAPES.length < 2) inner.classList.add("spin");  // розетки кружатся
     layer.appendChild(span);
   }
+  // Искорки «муки в луче света»
+  for (let i = 0; i < (small ? 16 : 30); i++) {
+    const dot = document.createElement("i");
+    dot.style.left = Math.random() * 100 + "%";
+    dot.style.top = Math.random() * 100 + "%";
+    dot.style.animationDelay = -Math.random() * 4 + "s";
+    dot.style.animationDuration = 2 + Math.random() * 3 + "s";
+    layer.appendChild(dot);
+  }
   document.body.prepend(layer);
+}
+
+// ---------- 8. Переход между вкладками: перелистывание страницы книги ----------
+// При нажатии на вкладку страница «поворачивается» вокруг левого края, как лист книги,
+// и только потом открывается новая. Новая страница появляется, «ложась» на место.
+function setupPageTurn() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("page-enter");
+  setTimeout(() => document.documentElement.classList.remove("page-enter"), 900);
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[href$='.html']");
+    if (!a || a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (a.getAttribute("href") === location.pathname.split("/").pop()) { e.preventDefault(); return; }
+    e.preventDefault();
+    document.documentElement.classList.add("page-leave");
+    setTimeout(() => (location.href = a.href), 520);
+  });
+  // При возврате кнопкой «Назад» браузер может показать страницу из памяти — убираем поворот
+  window.addEventListener("pageshow", () => document.documentElement.classList.remove("page-leave"));
 }
 
 // Когда страница загрузилась — подключаем закрытие окна
 document.addEventListener("DOMContentLoaded", () => {
   startFloaters();
+  setupPageTurn();
   const modal = document.getElementById("recipe-modal");
   if (!modal) return;
   modal.addEventListener("click", e => {
