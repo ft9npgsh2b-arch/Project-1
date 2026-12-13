@@ -529,3 +529,171 @@ form textarea { resize: vertical; line-height: 1.5; }
   width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer;
 }
 
+
+/* ---------- 12. Вкладки помещаются в один экран ---------- */
+@media (max-width: 600px) {
+  .header-inner { padding-left: 8px; padding-right: 8px; }
+  nav { justify-content: center; overflow: visible; gap: 0; width: 100%; }
+  nav a { padding: 8px 8px 14px; font-size: 16.5px; }
+  nav a + a::before { left: -3px; width: 4px; height: 4px; }
+}
+@media (max-width: 360px) { nav a { padding: 8px 6px 14px; font-size: 15px; } }
+
+/* ---------- 13. Рецепт дня ---------- */
+.daily {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  background: var(--cream);
+  border: 1.5px solid var(--lace);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.daily:empty { display: none; }
+.daily-pic { position: relative; min-height: 240px; }
+.daily-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 6s ease; }
+.daily:hover .daily-pic img { transform: scale(1.06); }
+.daily-body { padding: 24px 28px; }
+.daily-label { margin: 0; font-size: 13px; font-weight: 700; color: var(--accent); }
+.daily-body h2 { font-size: 34px; margin: 6px 0 8px; line-height: 1.05; }
+.daily-meta { font-size: 14px; color: var(--text-soft); margin: 6px 0; }
+.daily-desc { font-size: 15px; line-height: 1.5; margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.daily-actions .btn { font-size: 15px; padding: 10px 20px; }
+.daily.flip { animation: flipIn .6s ease; }
+@keyframes flipIn { from { opacity: 0; transform: perspective(900px) rotateX(-12deg) translateY(10px); } }
+@media (max-width: 700px) {
+  .daily { grid-template-columns: 1fr; }
+  .daily-pic { min-height: 0; aspect-ratio: 32 / 21; }
+  .daily-body { padding: 18px; }
+  .daily-body h2 { font-size: 28px; }
+}
+
+/* ---------- 14. Кастрюлька-загрузка (пузырьки поднимаются) ---------- */
+.status-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 28px 0 18px; }
+.status-row .status { margin: 0; }
+.loading-pot { position: relative; width: 34px; height: 30px; flex: none; }
+.loading-pot::before {               /* сама кастрюля */
+  content: ""; position: absolute; left: 3px; right: 3px; bottom: 0; height: 16px;
+  background: var(--accent); border-radius: 3px 3px 9px 9px;
+  box-shadow: -4px -14px 0 -6px var(--accent), 4px -14px 0 -6px var(--accent);
+}
+.loading-pot::after {                /* пузырёк */
+  content: ""; position: absolute; left: 14px; bottom: 14px; width: 6px; height: 6px;
+  border-radius: 50%; border: 1.5px solid var(--lace-dark);
+  animation: bubble 1.4s ease-in infinite;
+}
+@keyframes bubble { from { transform: translate(0, 0) scale(.6); opacity: 1; } to { transform: translate(4px, -16px) scale(1.2); opacity: 0; } }
+
+/* ---------- 15. Порции ---------- */
+.ingr-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.servings { display: flex; align-items: center; gap: 10px; background: var(--beige); border-radius: 999px; padding: 4px; }
+.servings button {
+  width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--cream); color: var(--accent-dark); font-size: 22px; line-height: 1;
+  box-shadow: 0 1px 3px rgba(110, 76, 52, .2);
+}
+.servings button:active { transform: scale(.92); }
+.srv-n { font-size: 18px; }
+.srv-hint { font-size: 13px; color: var(--text-soft); margin: 0; }
+.ingredients-list.pulse li { animation: pulse .5s ease; }
+@keyframes pulse { 40% { color: var(--accent); } }
+.btn-cook { background: #8f6a4a; }
+#fav-btn.pop { animation: pop .45s ease; }
+@keyframes pop { 30% { transform: scale(1.12); } 60% { transform: scale(.96); } }
+
+/* ---------- 16. Режим «Готовлю» ---------- */
+.cook-mode {
+  position: fixed; inset: 0; z-index: 200;
+  display: none; flex-direction: column; gap: 14px;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--beige) url("tray.svg") 0 0 / 300px 270px;
+  overflow-y: auto;
+}
+.cook-mode.open { display: flex; }
+.cook-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 900px; width: 100%; margin: 0 auto; }
+.cook-close {
+  width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--cream); color: var(--accent-dark); font-size: 26px; box-shadow: var(--shadow);
+}
+.cook-title { flex: 1; min-width: 180px; margin: 0; font-family: "Cormorant Garamond", serif; font-size: 26px; font-weight: 700; color: var(--accent-dark); }
+.cook-ingr { width: 100%; background: var(--cream); border-radius: 12px; padding: 8px 14px; }
+.cook-ingr summary { cursor: pointer; font-weight: 700; color: var(--accent-dark); }
+.cook-ingr ul { columns: 2; margin: 8px 0 0; padding-left: 18px; }
+.cook-progress { display: flex; gap: 6px; max-width: 900px; width: 100%; margin: 0 auto; }
+.cook-progress span { flex: 1; height: 6px; border-radius: 9px; background: var(--lace); opacity: .5; transition: background .3s, opacity .3s; }
+.cook-progress span.done { background: var(--accent); opacity: .7; }
+.cook-progress span.now { background: var(--accent); opacity: 1; }
+.cook-card { max-width: 900px; width: 100%; margin: 0 auto; padding: 30px 34px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.cook-card.slide-left { animation: slideL .35s ease; }
+.cook-card.slide-right { animation: slideR .35s ease; }
+@keyframes slideL { from { opacity: 0; transform: translateX(40px); } }
+@keyframes slideR { from { opacity: 0; transform: translateX(-40px); } }
+.cook-num { margin: 0; font-weight: 700; color: var(--accent); }
+.cook-text { font-size: clamp(22px, 3.2vw, 32px); line-height: 1.4; margin: 10px 0 16px; color: var(--text); }
+.cook-timer-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.cook-timer-btn { font-size: 16px; padding: 10px 20px; }
+.cook-nav { display: flex; gap: 12px; max-width: 900px; width: 100%; margin: 0 auto; }
+.cook-nav .btn { flex: 1; min-height: 54px; }
+.cook-nav .btn:disabled { opacity: .4; cursor: default; }
+.cook-timers { display: flex; flex-direction: column; gap: 10px; max-width: 900px; width: 100%; margin: 0 auto; }
+.cook-timers:empty { display: none; }
+
+/* Таймер: часы с бегущей секундной стрелкой и кольцом оставшегося времени */
+.timer {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--cream); border: 1.5px solid var(--lace); border-radius: 18px; padding: 10px 14px;
+  box-shadow: var(--shadow); animation: appear .3s ease;
+}
+.clock { width: 70px; height: 70px; flex: none; overflow: visible; }
+.clock .face { fill: #fff; stroke: var(--lace); stroke-width: 3; }
+.clock .ring { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
+.clock .ticks line { stroke: var(--lace-dark); stroke-width: 2; stroke-linecap: round; }
+.clock .bells circle { fill: var(--lace-dark); }
+.clock .hand-min { stroke: var(--text); stroke-width: 3.5; stroke-linecap: round; transform-origin: 50px 52px; }
+.clock .hand-sec { stroke: #b4543d; stroke-width: 1.6; stroke-linecap: round; transform-origin: 50px 52px; }
+.clock .pin { fill: #b4543d; }
+.timer.running .hand-sec { animation: spin 60s steps(60) infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.timer.ringing { border-color: var(--accent); background: #f8e6dc; }
+.timer.ringing .clock { animation: shake .5s ease-in-out infinite; }
+.timer.ringing .bells { animation: bells .25s linear infinite; transform-origin: 50px 14px; }
+@keyframes shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes bells { 50% { transform: translateY(-2px); } }
+.timer-info { flex: 1; display: flex; flex-direction: column; }
+.timer-left { font-size: 28px; font-variant-numeric: tabular-nums; color: var(--accent-dark); }
+.timer-info span { font-size: 13px; color: var(--text-soft); }
+.timer-buttons { display: flex; gap: 6px; }
+.timer-buttons button {
+  min-width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid var(--lace-dark);
+  background: #fff; color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; padding: 0 12px;
+}
+@media (max-width: 600px) {
+  .cook-card { padding: 22px 18px; }
+  .cook-ingr ul { columns: 1; }
+  .clock { width: 58px; height: 58px; }
+}
+
+/* ---------- 17. «Живые» анимации ---------- */
+/* Медальон с названием тихо «дышит» */
+.logo { animation: breathe 6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.015); } }
+
+/* Карточки: при наведении картинка чуть приближается и поворачивается */
+.card-picture { overflow: hidden; }
+.card-picture img { transition: transform .6s ease; }
+.recipe-card:hover .card-picture img { transform: scale(1.07) rotate(-1.2deg); }
+
+/* Плавающие продукты на фоне: листики, ягоды, горошины перца, бадьян */
+.floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.floaters span { position: absolute; top: -60px; opacity: .55; animation: drift linear infinite; }
+.floaters svg { display: block; animation: sway 5s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translateY(calc(100vh + 120px)); } }
+@keyframes sway { from { transform: translateX(-14px) rotate(-20deg); } to { transform: translateX(14px) rotate(25deg); } }
+main, .site-header, .site-footer { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .floaters { display: none; }
+}

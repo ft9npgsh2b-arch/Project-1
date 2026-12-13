@@ -458,7 +458,11 @@ const steam = rnd => {
   let out = "";
   for (let i = 0; i < 3; i++) {
     const x = 132 + i * 26 + rnd() * 8;
-    out += `<path d="M${x} 92c-10-12 10-18 0-32c-8-11 8-16 2-26" fill="none" stroke="#fff" stroke-width="${4 + rnd() * 3}" stroke-linecap="round" opacity="${.35 + rnd() * .2}" filter="url(#steamBlur)"/>`;
+    const begin = (rnd() * 3).toFixed(1), dur = (3 + rnd() * 1.5).toFixed(1);
+    // <animate> внутри SVG: пар поднимается вверх и тает, по кругу
+    out += `<path d="M${x} 92c-10-12 10-18 0-32c-8-11 8-16 2-26" fill="none" stroke="#fff" stroke-width="${4 + rnd() * 3}" stroke-linecap="round" opacity="0" filter="url(#steamBlur)">` +
+      `<animate attributeName="opacity" values="0;.55;0" dur="${dur}s" begin="-${begin}s" repeatCount="indefinite"/>` +
+      `<animateTransform attributeName="transform" type="translate" values="0 14;0 -10" dur="${dur}s" begin="-${begin}s" repeatCount="indefinite"/></path>`;
   }
   return out;
 };

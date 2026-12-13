@@ -154,8 +154,13 @@ function openRecipeModal(recipe) {
   const content = modal.querySelector(".modal-content");
   const d = detailedRecipe(recipe);
 
+  // Порции: базовое число из рецепта (если неизвестно — считаем, что на 4)
+  const baseServings = recipe.servings || 4;
+  let servings = baseServings;
+  const currentIngredients = () => scaleIngredients(recipe.ingredients, servings / baseServings);
+
   // Ингредиент вида "мука — 2 стакана": название обычным текстом, количество — серым
-  const ingredientsHtml = (recipe.ingredients || []).map(i => {
+  const ingredientsHtml = () => currentIngredients().map(i => {
     const [name, amount] = String(i).split(" — ");
     return `<li>${escapeHtml(name)}${amount ? ` <span>— ${escapeHtml(amount)}</span>` : ""}</li>`;
   }).join("");
@@ -169,13 +174,22 @@ function openRecipeModal(recipe) {
     ${recipe.subtitle ? `<p class="subtitle">${escapeHtml(recipe.subtitle)}</p>` : ""}
     ${recipe.description ? `<p class="description">${escapeHtml(recipe.description)}</p>` : ""}
     <div class="modal-actions">
+      <button class="btn btn-cook" id="cook-btn">Готовлю! Шаги и таймеры</button>
       <button class="btn btn-ghost" id="fav-btn"></button>
-      <button class="btn" id="shop-btn">Создать список покупок</button>
+      <button class="btn btn-ghost" id="shop-btn">Создать список покупок</button>
     </div>
     <p class="action-msg" id="action-msg"></p>
     <div class="lace-divider"></div>
-    <h3>Ингредиенты</h3>
-    <ul class="ingredients-list">${ingredientsHtml}</ul>
+    <div class="ingr-head">
+      <h3>Ингредиенты</h3>
+      <div class="servings" aria-label="Количество порций">
+        <button class="srv-minus" aria-label="Меньше порций">−</button>
+        <span><b class="srv-n">${servings}</b> <span class="srv-word"></span></span>
+        <button class="srv-plus" aria-label="Больше порций">+</button>
+      </div>
+    </div>
+    ${recipe.servings ? "" : `<p class="srv-hint">В рецепте не указано число порций — считаем, что на ${baseServings}.</p>`}
+    <ul class="ingredients-list">${ingredientsHtml()}</ul>
     <h3>Посуда</h3>
     <p>${escapeHtml(d.tools.join(", "))}.</p>
     <h3>Подготовка</h3>
@@ -200,12 +214,29 @@ function openRecipeModal(recipe) {
   favBtn.onclick = () => {
     const on = toggleFavorite(recipe);
     paintFav(on);
+    favBtn.classList.remove("pop"); void favBtn.offsetWidth; if (on) favBtn.classList.add("pop");
     msg.innerHTML = on ? 'Сохранено во вкладке <a href="favorites.html">Любимые</a>' : "Убрано из любимых";
   };
 
-  // Кнопка «Создать список покупок»
+  // Порции: − и + пересчитывают граммы
+  const word = n => n % 10 === 1 && n % 100 !== 11 ? "порция" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "порции" : "порций";
+  const paintServings = () => {
+    content.querySelector(".srv-n").textContent = servings;
+    content.querySelector(".srv-word").textContent = word(servings);
+    const list = content.querySelector(".ingredients-list");
+    list.innerHTML = ingredientsHtml();
+    list.classList.remove("pulse"); void list.offsetWidth; list.classList.add("pulse");
+  };
+  content.querySelector(".srv-minus").onclick = () => { if (servings > 1) { servings--; paintServings(); } };
+  content.querySelector(".srv-plus").onclick = () => { if (servings < 40) { servings++; paintServings(); } };
+  paintServings();
+
+  // Режим «Готовлю»
+  content.querySelector("#cook-btn").onclick = () => openCookMode(recipe, currentIngredients());
+
+  // Кнопка «Создать список покупок» (с учётом выбранного числа порций)
   content.querySelector("#shop-btn").onclick = () => {
-    const n = addRecipeToShopping(recipe);
+    const n = addRecipeToShopping({ ...recipe, ingredients: currentIngredients() });
     msg.innerHTML = n
       ? `Добавлено продуктов: ${n}. Открой вкладку <a href="shopping.html">Список продуктов</a>`
       : 'Эти продукты уже есть в <a href="shopping.html">списке</a>';
@@ -221,8 +252,38 @@ function closeRecipeModal() {
   document.body.style.overflow = "";
 }
 
+// ---------- 7. Плавающие продукты на фоне (анимация) ----------
+// Листик, ягода, горошина перца, бадьян и цветок медленно падают и покачиваются.
+const FLOATER_SHAPES = [
+  '<svg width="26" height="18" viewBox="0 0 26 18"><path d="M1 9C6 0 20 0 25 9 20 18 6 18 1 9Z" fill="#8aa35a"/><path d="M2 9H23" stroke="#5f7a3a"/></svg>',
+  '<svg width="22" height="26" viewBox="0 0 22 26"><path d="M11 10C12 4 15 2 19 1" stroke="#6b7d3a" fill="none" stroke-width="1.5"/><circle cx="9" cy="17" r="7" fill="#b03a44"/><circle cx="7" cy="15" r="2" fill="#fff" opacity=".5"/></svg>',
+  '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#5a4030"/><circle cx="4.5" cy="4.5" r="1.5" fill="#a08068"/></svg>',
+  '<svg width="30" height="30" viewBox="0 0 30 30"><g fill="#a0663a">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx="15" cy="7" rx="3" ry="7" transform="rotate(${a} 15 15)"/>`).join("") + '</g><circle cx="15" cy="15" r="3" fill="#6b3f22"/></svg>',
+  '<svg width="24" height="24" viewBox="0 0 24 24"><g fill="#efd9c3" stroke="#c9a88a">' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="12" cy="6" rx="4" ry="6" transform="rotate(${a} 12 12)"/>`).join("") + '</g><circle cx="12" cy="12" r="2.5" fill="#d9a441"/></svg>'
+];
+
+function startFloaters() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div");
+  layer.className = "floaters";
+  layer.setAttribute("aria-hidden", "true");
+  const count = window.innerWidth < 600 ? 7 : 14;
+  for (let i = 0; i < count; i++) {
+    const span = document.createElement("span");
+    span.innerHTML = FLOATER_SHAPES[i % FLOATER_SHAPES.length];
+    const duration = 22 + Math.random() * 20;
+    span.style.left = Math.random() * 100 + "%";
+    span.style.animationDuration = duration + "s";
+    span.style.animationDelay = -Math.random() * duration + "s";   // чтобы сразу были на экране
+    span.firstChild.style.animationDuration = 3 + Math.random() * 4 + "s";
+    layer.appendChild(span);
+  }
+  document.body.prepend(layer);
+}
+
 // Когда страница загрузилась — подключаем закрытие окна
 document.addEventListener("DOMContentLoaded", () => {
+  startFloaters();
   const modal = document.getElementById("recipe-modal");
   if (!modal) return;
   modal.addEventListener("click", e => {

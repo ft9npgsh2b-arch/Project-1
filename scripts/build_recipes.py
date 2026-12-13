@@ -3,7 +3,7 @@
 
 Берёт открытый набор русских рецептов (собран с сайта vkuso.ru):
     https://github.com/chipslays/russian-recipes-parser
-отбирает лучшие, чистит и сохраняет в js/data-web.js — сайт читает этот файл.
+чистит их и сохраняет частями в js/data/web-N.js — сайт читает эти файлы.
 
 Запуск:
     git clone --depth 1 https://github.com/chipslays/russian-recipes-parser /tmp/rrp
@@ -17,11 +17,6 @@ import re
 import sys
 from pathlib import Path
 
-# Сколько рецептов брать из каждой категории (всего ~2000)
-QUOTA = {
-    "Вторые блюда": 1400, "Выпечка": 900, "Салаты": 600, "Закуски": 500,
-    "Десерты": 450, "Супы": 400, "Напитки": 60, "Соусы": 50,
-}
 
 # Правила выбора рисунка: (слова в названии, вид рисунка). Проверяются по порядку.
 PIC_RULES = [
@@ -96,8 +91,8 @@ def clean(text):
 def convert(raw):
     """Переводим рецепт из формата набора в компактный формат сайта."""
     title = clean(raw.get("title"))
-    category = raw.get("category")
-    if not title or category not in QUOTA:
+    category = raw.get("category") or "Разное"
+    if not title:
         return None
 
     ingredients = []
@@ -115,12 +110,14 @@ def convert(raw):
     steps = [clean(s.get("text")) for s in raw.get("instruction") or []]
     steps = [s for s in steps if len(s) > 5]
 
-    # Берём только подробные рецепты: от 3 шагов и от 350 символов текста
-    total = sum(len(s) for s in steps)
-    if not (3 <= len(ingredients) <= 18 and 3 <= len(steps) <= 16):
+    # Берём все рецепты, где есть хотя бы 2 ингредиента и 1 шаг
+    if len(ingredients) < 2 or not steps:
         return None
-    if not (350 <= total <= 3500):
-        return None
+
+    # Порции: в названии группы ингредиентов бывает «Ингредиенты на 6 порции»
+    groups = " ".join(g.get("name") or "" for g in raw.get("ingredients") or [])
+    found = re.search(r"на (\d+) порц", groups)
+    servings = int(found.group(1)) if found and 0 < int(found.group(1)) <= 40 else None
 
     poster = raw.get("poster") or ""
     return {
@@ -134,9 +131,20 @@ def convert(raw):
         "p": poster if poster.startswith("https://") else "",
         "pic": choose_picture(title, category),
         "d": difficulty(raw, steps),
+        "n": servings,                                         # на сколько порций (None — неизвестно)
         "ds": clean(raw.get("description"))[:260] or None,   # короткое описание
         "tip": clean(raw.get("note"))[:320] or None,          # совет автора
     }
+
+
+FIRST = 800    # рецептов в первом файле: он грузится сразу
+CHUNK = 2500   # рецептов в остальных файлах: они догружаются в фоне
+
+
+def quality(r):
+    """Чем подробнее рецепт, тем раньше он окажется (первый файл — лучшие рецепты)."""
+    text = sum(len(x) for x in r["s"])
+    return (r["m"] is not None) + min(len(r["s"]), 8) / 4 + min(text, 1500) / 500 + (r["n"] is not None)
 
 
 def main():
@@ -144,47 +152,51 @@ def main():
     files = sorted(glob.glob(str(source_dir / "storage/recipes/*/*.json")))
     print(f"Найдено файлов: {len(files)}")
 
-    by_category = {c: [] for c in QUOTA}
-    seen_titles = set()
+    recipes, seen_titles = [], set()
     for path in files:
         try:
             raw = json.loads(Path(path).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         recipe = convert(raw)
-        if not recipe:
+        if not recipe or recipe["t"].lower() in seen_titles:   # убираем повторы
             continue
-        key = recipe["t"].lower()
-        if key in seen_titles:  # убираем повторы
-            continue
-        seen_titles.add(key)
-        by_category[recipe["c"]].append(recipe)
+        seen_titles.add(recipe["t"].lower())
+        recipes.append(recipe)
 
     random.seed(7)  # одинаковый результат при каждом запуске
-    chosen = []
-    for category, limit in QUOTA.items():
-        items = by_category[category]
-        # Сначала рецепты с указанным временем и самыми подробными шагами
-        items.sort(key=lambda r: (r["m"] is None, -min(len(r["s"]), 8), random.random()))
-        chosen.extend(items[:limit])
-        print(f"  {category}: {min(limit, len(items))} из {len(items)}")
+    random.shuffle(recipes)
+    recipes.sort(key=quality, reverse=True)
+    # Внутри каждой части перемешиваем, чтобы категории шли вперемешку
+    # Первая часть маленькая — чтобы сайт открылся быстро
+    chunks = [recipes[:FIRST]] + [recipes[i:i + CHUNK] for i in range(FIRST, len(recipes), CHUNK)]
 
-    random.shuffle(chosen)
-    for n, recipe in enumerate(chosen):
-        recipe["id"] = f"w{n}"
-        # Укорачиваем ссылки: общее начало адреса сайт допишет сам (экономия ~400 КБ)
-        recipe["u"] = recipe["u"].replace(SITE, "")
-        recipe["p"] = recipe["p"].replace(PHOTOS, "")
+    out_dir = Path(__file__).resolve().parent.parent / "js" / "data"
+    out_dir.mkdir(exist_ok=True)
+    for old in out_dir.glob("web-*.js"):
+        old.unlink()
+    n = 0
+    for k, chunk in enumerate(chunks, 1):
+        random.shuffle(chunk)
+        for recipe in chunk:
+            recipe["id"] = f"w{n}"
+            n += 1
+            # Укорачиваем ссылки: общее начало адреса сайт допишет сам
+            recipe["u"] = recipe["u"].replace(SITE, "")
+            recipe["p"] = recipe["p"].replace(PHOTOS, "")
+        body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in chunk)
+        path = out_dir / f"web-{k}.js"
+        path.write_text(f"// Часть {k} из {len(chunks)}. Создано scripts/build_recipes.py\naddWebRecipes([\n{body}\n]);\n",
+                        encoding="utf-8")
+        print(f"  {path.name}: {len(chunk)} рецептов, {path.stat().st_size // 1024} КБ")
 
-    out = Path(__file__).resolve().parent.parent / "js" / "data-web.js"
-    body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in chosen)
-    out.write_text(
-        "// Рецепты из интернета (vkuso.ru, открытый набор chipslays/russian-recipes-parser).\n"
-        "// Файл создан автоматически скриптом scripts/build_recipes.py — руками не править.\n"
-        f"const WEB_RECIPES = [\n{body}\n];\n",
-        encoding="utf-8",
-    )
-    print(f"Сохранено {len(chosen)} рецептов в {out} ({out.stat().st_size // 1024} КБ)")
+    (out_dir / "manifest.js").write_text(
+        "// Сколько частей с рецептами и сколько рецептов всего\n"
+        f"const WEB_CHUNKS = {len(chunks)};\nconst WEB_TOTAL = {len(recipes)};\n", encoding="utf-8")
+    old = out_dir.parent / "data-web.js"
+    if old.exists():
+        old.unlink()
+    print(f"Всего рецептов: {len(recipes)}")
 
 
 if __name__ == "__main__":

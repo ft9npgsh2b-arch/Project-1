@@ -1,33 +1,12 @@
 // ============================================================
 // ГЛАВНАЯ СТРАНИЦА: поиск рецептов по продуктам + бесконечная лента
-// Основной источник — более 4000 рецептов из интернета (файл js/data-web.js,
-// его собирает Python-скрипт scripts/build_recipes.py).
+// Основной источник — более 13 000 рецептов из интернета (файлы js/data/web-N.js,
+// их собирает Python-скрипт scripts/build_recipes.py, грузит js/loader.js).
 // Дополнительно, если есть доступ, ищем в онлайн-базе TheMealDB.
 // ============================================================
 
 const MEALDB = "https://www.themealdb.com/api/json/v1/1/";
 const PAGE_SIZE = 9; // сколько карточек показывать за один «подгруз»
-
-// ---------- Переводим рецепты из компактного формата в обычный ----------
-// В файле data-web.js поля сокращены (t, i, s...), чтобы файл был меньше.
-const INTERNET_RECIPES = WEB_RECIPES.map(r => ({
-  id: r.id,
-  source: "web",
-  title: r.t,
-  category: r.c,
-  time: r.m,
-  names: r.i.map(x => x[0]),                                   // только названия — для поиска
-  ingredients: r.i.map(([name, amount]) => amount ? `${name} — ${amount}` : name),
-  steps: r.s,
-  link: r.u ? "https://vkuso.ru/recipe/" + r.u : "",
-  poster: r.p ? "https://st.vkuso.ru/data/cache/thumb/" + r.p : "",
-  pic: r.pic,
-  subtitle: [r.c, r.k].filter(Boolean).join(" · "),
-  d: r.d,                 // сложность из источника
-  description: r.ds,      // описание автора
-  tip: r.tip,             // совет автора
-  note: "Источник: vkuso.ru"
-}));
 
 // ---------- Состояние страницы ----------
 let products = [];      // продукты, которые ввёл пользователь
@@ -102,7 +81,7 @@ clearBtn.addEventListener("click", () => {
 // ---------- 2. Панель фильтров ----------
 // Категории — строка кнопок; остальные фильтры — плитки с иконками.
 // Нажатие на выбранную плитку снимает выбор (значит «любой»).
-const CATEGORIES = ["Вторые блюда", "Супы", "Салаты", "Закуски", "Выпечка", "Десерты", "Напитки", "Соусы"];
+const CATEGORIES = ["Вторые блюда", "Супы", "Салаты", "Закуски", "Выпечка", "Десерты", "Напитки", "Соусы", "Заготовки", "Тесто домашнее"];
 filterBox.innerHTML = [["all", "Все блюда"], ...CATEGORIES.map(c => [c, c])]
   .map(([value, label]) => `<button class="filter${value === "all" ? " active" : ""}" data-value="${value}">${label}</button>`)
   .join("");
@@ -205,12 +184,38 @@ const feedObserver = new IntersectionObserver(entries => {
 feedObserver.observe(sentinel);
 
 // ---------- 4. Поиск ----------
-function allLocalRecipes() {
-  return [
-    ...INTERNET_RECIPES,
-    ...BUILT_IN_RECIPES.map(r => ({ ...r, source: "base" })),
-    ...loadMyRecipes().map(r => ({ ...r, source: "mine" }))
-  ].filter(inCategory);
+const localRecipes = () => [
+  ...BUILT_IN_RECIPES.map(r => ({ ...r, source: "base" })),
+  ...loadMyRecipes().map(r => ({ ...r, source: "mine" }))
+];
+
+// Оценка рецепта под продукты: половина — «сколько твоих продуктов использовано»,
+// половина — «насколько мало придётся докупать»
+function matchAll(list) {
+  return list.filter(inCategory)
+    .map(r => {
+      const match = scoreRecipe(r, products);
+      const used = products.filter(p => match.have.some(h => ingredientsOverlap(h, p))).length;
+      return { ...r, match, rank: used / products.length + match.percent / 100 };
+    })
+    .filter(r => r.match.have.length > 0)
+    .sort((a, b) => b.rank - a.rank);
+}
+
+function updateStatus() {
+  const loading = INTERNET_RECIPES.length < WEB_TOTAL
+    ? ` Загружено ${INTERNET_RECIPES.length} из ${WEB_TOTAL} рецептов из интернета…` : "";
+  document.getElementById("loading-pot").hidden = !loading;
+  if (products.length === 0) {
+    statusText.textContent = `В ленте ${feed.length} рецептов. Листай или впиши продукты, которые есть дома.` + loading;
+    return;
+  }
+  const found = feed.filter(r => r.match).length;
+  const web = feed.filter(r => r.match && r.source === "web").length;
+  const gen = feed.filter(r => r.source === "gen").length;
+  statusText.textContent = (found + gen === 0)
+    ? "Ничего не нашлось. Попробуй другие продукты или убери часть фильтров." + loading
+    : `Найдено: ${found} (из интернета — ${web}), подобрано из продуктов — ${gen}.` + loading;
 }
 
 async function runSearch() {
@@ -219,41 +224,43 @@ async function runSearch() {
 
   // Продукты не введены — просто перемешанная лента
   if (products.length === 0) {
-    feed = [...loadMyRecipes().map(r => ({ ...r, source: "mine" })), ...shuffle(allLocalRecipes().filter(r => r.source !== "mine"))];
-    statusText.textContent = `В ленте ${feed.length} рецептов. Листай или впиши продукты, которые есть дома.`;
+    const mine = loadMyRecipes().map(r => ({ ...r, source: "mine" })).filter(inCategory);
+    feed = [...mine, ...shuffle([...INTERNET_RECIPES, ...BUILT_IN_RECIPES.map(r => ({ ...r, source: "base" }))].filter(inCategory))];
+    updateStatus();
     showNextPage();
     return;
   }
 
-  // а) Ищем по рецептам из интернета, книге и своим рецептам.
-  //    Оценка = половина за «сколько твоих продуктов использовано»
-  //            + половина за «насколько мало придётся докупать».
-  const found = allLocalRecipes()
-    .map(r => {
-      const match = scoreRecipe(r, products);
-      const used = products.filter(p => match.have.some(h => ingredientsOverlap(h, p))).length;
-      return { ...r, match, rank: used / products.length + match.percent / 100 };
-    })
-    .filter(r => r.match.have.length > 0)
-    .sort((a, b) => b.rank - a.rank);
-
-  // б) Придуманные рецепты вставляем в ленту не первыми, а между найденными
+  // а) Рецепты из интернета, книга и свои
+  const found = matchAll([...INTERNET_RECIPES, ...localRecipes()]);
+  // б) Придуманные рецепты вставляем между найденными
   const generated = category === "all" ? generateRecipes(products).filter(inCategory) : [];
   feed = [...found];
-  generated.forEach((g, i) => feed.splice(Math.min(feed.length, 5 + i * 7), 0, g));
-
-  const fromWeb = found.filter(r => r.source === "web").length;
-  statusText.textContent = `Найдено: ${found.length} (из интернета — ${fromWeb}), подобрано из продуктов — ${generated.length}.`;
-  if (feed.length === 0) statusText.textContent = "Ничего не нашлось. Попробуй другие продукты или категорию «Все».";
+  generated.forEach((g, i) => feed.splice(Math.min(feed.length, 5 + i * 7), 0, { ...g, rank: 9 }));
+  updateStatus();
   showNextPage();
 
   // в) Дополнительно — онлайн-база TheMealDB (если сайт открыт с доступом в интернет)
   const extra = await searchMealDb(products);
   if (myId !== searchId || extra.length === 0) return;
-  feed.push(...extra);
-  statusText.textContent += ` Ещё ${extra.length} — из международной базы TheMealDB (в конце ленты).`;
+  feed.push(...extra.map(r => ({ ...r, rank: -1 })));
+  updateStatus();
   if (shown < PAGE_SIZE) showNextPage();
 }
+
+// Пришла новая часть рецептов — добавляем подходящие в ленту, не сбрасывая прокрутку
+onWebRecipesAdded = fresh => {
+  if (products.length === 0) {
+    feed.push(...shuffle(fresh.filter(inCategory)));
+  } else {
+    // ещё не показанные карточки + новые совпадения, снова по порядку оценки
+    const rest = feed.slice(shown).concat(matchAll(fresh));
+    rest.sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
+    feed = feed.slice(0, shown).concat(rest);
+  }
+  updateStatus();
+  if (shown < PAGE_SIZE) showNextPage();
+};
 
 // Совпадают ли два названия продуктов (в любую сторону)
 function ingredientsOverlap(a, b) {
@@ -329,5 +336,42 @@ function shuffle(arr) {
   return a;
 }
 
+// ---------- 6. Рецепт дня ----------
+// Номер рецепта считаем из сегодняшней даты: весь день он один и тот же,
+// а завтра будет другой. Кнопка «Другой» показывает случайный.
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+function renderDaily(recipe, random = false) {
+  const box = document.getElementById("daily");
+  const date = new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  const m = classifyRecipe(recipe);
+  box.innerHTML = `
+    <div class="daily-pic"><img src="${escapeHtml(dishPicture(recipe))}" alt=""></div>
+    <div class="daily-body">
+      <p class="daily-label">${random ? "Случайный рецепт" : "Рецепт дня · " + date}</p>
+      <h2>${escapeHtml(recipe.title)}</h2>
+      <div class="badges">${recipeBadges(recipe)}</div>
+      <p class="daily-meta">${[recipe.time ? recipe.time + " мин" : "", recipe.category, (recipe.ingredients || []).length + " ингредиентов"].filter(Boolean).join(" · ")}</p>
+      ${recipe.description ? `<p class="daily-desc">${escapeHtml(recipe.description)}</p>` : ""}
+      <div class="daily-actions">
+        <button class="btn" id="daily-open">Открыть рецепт</button>
+        <button class="btn btn-ghost" id="daily-next">Другой рецепт</button>
+      </div>
+    </div>`;
+  box.querySelector("#daily-open").onclick = () => openRecipe(recipe);
+  box.querySelector("#daily-next").onclick = () => {
+    box.classList.remove("flip"); void box.offsetWidth; box.classList.add("flip"); // анимация смены
+    renderDaily(INTERNET_RECIPES[Math.floor(Math.random() * INTERNET_RECIPES.length)], true);
+  };
+}
+
+// Для рецепта дня берём только «удачные» рецепты: со временем и описанием
+const dailyPool = INTERNET_RECIPES.filter(r => r.time && r.description && r.category !== "Соусы");
+renderDaily(dailyPool[(todayKey() * 7919) % dailyPool.length]);
+
 // ---------- Старт ----------
 runSearch();
+loadRemainingChunks();
