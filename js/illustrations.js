@@ -39,7 +39,10 @@ function dishTint(recipe) {
 
 // ---------- Мелкие детали, которые повторяются в разных блюдах ----------
 const leaf = (x, y, s, a, c = "#5f8a3a") =>
-  `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M0 0C5-7 15-7 20 0C15 7 5 7 0 0Z" fill="${c}"/><path d="M1 0H18" stroke="#3f6526" stroke-width=".8" opacity=".7"/></g>`;
+  `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">` +
+  `<path d="M0 0C3-2 6-8 11-8C13-11 18-10 19-6C23-5 24 0 20 2C22 6 17 9 13 7C9 10 3 6 0 0Z" fill="${c}"/>` +
+  `<path d="M0 0C4-1 8-3 12-6M9-3C12-2 16 0 19 1M10-2C12 2 13 4 14 6" stroke="#2f5220" stroke-width=".7" fill="none" opacity=".75"/>` +
+  `<path d="M6-4C8-7 12-8 15-8" stroke="#fff" stroke-width=".8" fill="none" opacity=".35"/></g>`;
 
 const herbs = (rnd, n, cx, cy, rx, ry) => {
   let out = "";
@@ -78,10 +81,14 @@ function doily(cx, cy, rx, ry) {
 
 // Тарелка в перспективе (вид сверху под углом)
 const plate = (cx = 160, cy = 128, rx = 118, ry = 62) =>
-  `<ellipse cx="${cx}" cy="${cy + 9}" rx="${rx}" ry="${ry}" fill="url(#shadow)"/>` +
-  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#plate)" stroke="#d9cdbd" stroke-width="1"/>` +
-  `<ellipse cx="${cx}" cy="${cy + 2}" rx="${rx * .72}" ry="${ry * .7}" fill="url(#plateIn)"/>` +
-  `<ellipse cx="${cx}" cy="${cy}" rx="${rx * .9}" ry="${ry * .88}" fill="none" stroke="#c9a88a" stroke-width="1" stroke-dasharray="1 4" opacity=".8"/>`;
+  `<ellipse cx="${cx + 4}" cy="${cy + 10}" rx="${rx}" ry="${ry * .95}" fill="#5a3b22" opacity=".28" filter="url(#blur6)"/>` +
+  `<ellipse cx="${cx}" cy="${cy + 3}" rx="${rx}" ry="${ry}" fill="#d9ccb9"/>` +                      // бортик снизу (толщина фарфора)
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#plate)"/>` +
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx - 2}" ry="${ry - 1.2}" fill="none" stroke="url(#gold)" stroke-width="1.6"/>` + // золотой ободок
+  `<ellipse cx="${cx}" cy="${cy + 2}" rx="${rx * .74}" ry="${ry * .72}" fill="url(#plateIn)"/>` +
+  `<path d="M${cx - rx * .74} ${cy + 2}a${rx * .74} ${ry * .72} 0 0 1 ${rx * 1.48} 0" fill="none" stroke="#cfc0aa" stroke-width="1.2" opacity=".7"/>` + // тень на переходе к дну
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx * .87}" ry="${ry * .85}" fill="none" stroke="#c9a88a" stroke-width=".9" stroke-dasharray="1 3.5" opacity=".7"/>` +
+  `<path d="M${cx - rx * .85} ${cy - ry * .2}Q${cx - rx * .7} ${cy - ry * .9} ${cx - rx * .1} ${cy - ry * .96}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9" filter="url(#blur1)"/>`;
 
 // Глубокая миска
 const bowl = (cx, cy, rx, ry, depth, fill) =>
@@ -93,13 +100,27 @@ const bowl = (cx, cy, rx, ry, depth, fill) =>
 
 // Общие градиенты, нужные почти всем рисункам
 const COMMON_DEFS = `
-  <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#f6eee3"/><stop offset="1" stop-color="#e6d6c2"/></radialGradient>
+  <radialGradient id="bg" cx="38%" cy="30%" r="85%"><stop offset="0" stop-color="#f8f1e7"/><stop offset=".6" stop-color="#eadccb"/><stop offset="1" stop-color="#d9c5ad"/></radialGradient>
+  <pattern id="linen" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 .5H4M0 2.5H4" stroke="#c9b293" stroke-width=".35" opacity=".45"/><path d="M.5 0V4M2.5 0V4" stroke="#fff" stroke-width=".35" opacity=".35"/></pattern>
+  <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e8cf8f"/><stop offset=".5" stop-color="#b98d3e"/><stop offset="1" stop-color="#e8cf8f"/></linearGradient>
+  <linearGradient id="silver" x1="0" x2="1"><stop offset="0" stop-color="#8f8a84"/><stop offset=".45" stop-color="#f4f2ee"/><stop offset=".6" stop-color="#d2cec8"/><stop offset="1" stop-color="#8a857e"/></linearGradient>
+  <filter id="blur1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="steamBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  <filter id="tex" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+    <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+    <feComponentTransfer in="g" result="soft"><feFuncR type="linear" slope=".45" intercept=".68"/><feFuncG type="linear" slope=".45" intercept=".68"/><feFuncB type="linear" slope=".45" intercept=".68"/></feComponentTransfer>
+    <feBlend in="SourceGraphic" in2="soft" mode="multiply" result="m"/>
+    <feComposite in="m" in2="SourceGraphic" operator="in"/>
+  </filter>
   <radialGradient id="shadow"><stop offset="0" stop-color="#6b4a2c" stop-opacity=".35"/><stop offset="1" stop-color="#6b4a2c" stop-opacity="0"/></radialGradient>
   <radialGradient id="plate" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ebe2d5"/></radialGradient>
   <radialGradient id="plateIn" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fbf8f3"/><stop offset="1" stop-color="#ece4d8"/></radialGradient>
   <linearGradient id="bowlSide" x1="0" x2="1"><stop offset="0" stop-color="#e3d8c8"/><stop offset=".45" stop-color="#fffdf9"/><stop offset="1" stop-color="#d8cab6"/></linearGradient>
   <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".1"/><stop offset=".8" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
   <radialGradient id="crust" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e9b768"/><stop offset=".7" stop-color="#c47f35"/><stop offset="1" stop-color="#8f5423"/></radialGradient>
+  <radialGradient id="vignette" cx="40%" cy="35%" r="80%"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#6b4a2c" stop-opacity=".18"/></radialGradient>
   <radialGradient id="roast" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#c8793a"/><stop offset=".6" stop-color="#9a5226"/><stop offset="1" stop-color="#5e2f15"/></radialGradient>`;
 
 // ---------- Сами рисунки блюд ----------
@@ -412,6 +433,36 @@ function guessPicture(recipe) {
   return "veg";
 }
 
+// Какие блюда стоят на тарелке (к ним кладём вилку и нож) и какие подаются горячими (рисуем пар)
+const PLATE_DISHES = ["pasta", "cookies", "sandwich", "grain", "fish", "chicken", "cutlets", "meat", "potato", "veg", "dumplings", "pancakes"];
+const HOT_DISHES = ["soup", "pasta", "grain", "chicken", "cutlets", "meat", "potato", "dumplings", "pancakes", "eggs", "fish", "pie"];
+
+// Льняная салфетка в углу
+const napkin = rnd => {
+  const left = rnd() > .5;
+  const x = left ? 0 : 320, dir = left ? 1 : -1;
+  return `<path d="M${x} 150L${x + dir * 70} 210H${x}Z" fill="#efe3d1"/>` +
+    `<path d="M${x} 158L${x + dir * 62} 210" stroke="#c9a88a" stroke-width="1" stroke-dasharray="2 3"/>` +
+    `<path d="M${x} 150L${x + dir * 70} 210" stroke="#d6c3a8" stroke-width="1.2"/>`;
+};
+
+// Вилка слева, нож справа
+const cutlery = () =>
+  `<g opacity=".95"><path d="M20 70V96C20 104 30 104 30 96V70M23.5 70V92M26.5 70V92" fill="none" stroke="url(#silver)" stroke-width="2.2" stroke-linecap="round"/>` +
+  `<path d="M25 100V178" stroke="url(#silver)" stroke-width="5" stroke-linecap="round"/>` +
+  `<path d="M296 178V110C296 92 299 80 305 72C306 90 304 102 302 112V178Z" fill="url(#silver)"/>` +
+  `<path d="M299 120V178" stroke="#7f7a73" stroke-width="5" stroke-linecap="round"/></g>`;
+
+// Пар над горячим блюдом
+const steam = rnd => {
+  let out = "";
+  for (let i = 0; i < 3; i++) {
+    const x = 132 + i * 26 + rnd() * 8;
+    out += `<path d="M${x} 92c-10-12 10-18 0-32c-8-11 8-16 2-26" fill="none" stroke="#fff" stroke-width="${4 + rnd() * 3}" stroke-linecap="round" opacity="${.35 + rnd() * .2}" filter="url(#steamBlur)"/>`;
+  }
+  return out;
+};
+
 // Главная функция: рецепт → картинка (data:URI, её можно вставить в <img src>)
 const pictureCache = {};
 function dishPicture(recipe) {
@@ -419,7 +470,15 @@ function dishPicture(recipe) {
   const key = kind + "|" + recipe.id + "|" + recipe.title;
   if (pictureCache[key]) return pictureCache[key];
   const rnd = makeRandom(key);
+  // Текстура «корочки»: всё, что залито градиентами crust/roast, получает зернистость
+  const dish = DISHES[kind](rnd, dishTint(recipe))
+    .replace(/fill="url\(#(crust|roast)\)"/g, '$& filter="url(#tex)"');
+  const onPlate = PLATE_DISHES.includes(kind);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210"><defs>${COMMON_DEFS}</defs>` +
-    `<rect width="320" height="210" fill="url(#bg)"/>${DISHES[kind](rnd, dishTint(recipe))}</svg>`;
+    `<rect width="320" height="210" fill="url(#bg)"/><rect width="320" height="210" fill="url(#linen)"/>` +
+    napkin(rnd) + dish + (onPlate ? cutlery() : "") +
+    (HOT_DISHES.includes(kind) ? steam(rnd) : "") +
+    // мягкий свет сверху слева и затемнение по краям (виньетка)
+    `<rect width="320" height="210" fill="url(#vignette)"/></svg>`;
   return (pictureCache[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
 }

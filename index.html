@@ -31,7 +31,7 @@
     <!-- БЛОК ПОИСКА -->
     <section class="search-panel lace-frame">
       <h1>Что есть в холодильнике?</h1>
-      <p class="hint">Впиши продукты по одному и нажимай <b>Enter</b> (или через запятую) — я найду рецепты среди 2000 рецептов из интернета и придумаю свои</p>
+      <p class="hint">Впиши продукты по одному и нажимай <b>Enter</b> (или через запятую) — я найду подходящие среди 4000 рецептов из интернета и придумаю свои</p>
 
       <div class="input-box">
         <div id="chips" class="chips"></div>
@@ -58,8 +58,17 @@
       </div>
     </section>
 
-    <div id="filters" class="filters"></div>
-    <div id="choices" class="choices"></div>
+    <!-- ПАНЕЛЬ ФИЛЬТРОВ: <details> умеет сворачиваться сам, без JavaScript -->
+    <details id="filter-panel" class="filter-panel">
+      <summary>
+        <span class="fp-icon"></span>
+        <span class="fp-title">Подобрать по параметрам</span>
+        <span id="fp-count" class="fp-count"></span>
+      </summary>
+      <div id="filters" class="filters"></div>
+      <div id="choices" class="choices"></div>
+      <button id="fp-reset" class="btn btn-ghost fp-reset" type="button" hidden>Сбросить фильтры</button>
+    </details>
     <p id="status" class="status"></p>
 
     <!-- СЮДА СКРИПТ ДОБАВЛЯЕТ КАРТОЧКИ РЕЦЕПТОВ -->
@@ -86,6 +95,7 @@
   <script src="js/data-web.js"></script>
   <script src="js/common.js"></script>
   <script src="js/details.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/illustrations.js"></script>
   <script src="js/generator.js"></script>
   <script src="js/app.js"></script>

@@ -6,45 +6,64 @@
 //    шаги, советы, подача.
 // ============================================================
 
-const DIFFICULTY_NAMES = { easy: "Лёгкий", hard: "Сложный" };
-const MEAL_NAMES = { breakfast: "Завтрак", lunch: "Обед", dinner: "Ужин" };
-const METHOD_NAMES = { pot: "Кастрюля", pan: "Сковорода", oven: "Духовка" };
+const DIFFICULTY_NAMES = { easy: "Лёгкий", medium: "Средний", hard: "Сложный" };
+const MEAL_NAMES = { breakfast: "Завтрак", lunch: "Обед", dinner: "Ужин", snack: "Перекус", festive: "К празднику" };
+const METHOD_NAMES = {
+  pot: "Кастрюля", pan: "Сковорода", oven: "Духовка", multicooker: "Мультиварка",
+  grill: "Гриль", steam: "На пару", microwave: "Микроволновка", nocook: "Без плиты"
+};
+const TIME_NAMES = { fast: "До 30 минут", hour: "До часа", long: "Больше часа" };
 
 // Название продукта без количества: "мука — 2 стакана" → "мука"
 const ingredientName = text => String(text).split(" — ")[0].trim();
 
 // ---------- 1. Классификация ----------
+// Способ приготовления ищем по словам в шагах рецепта
 const METHOD_RULES = {
-  oven: /духовк|запек|запеч|выпек|выпеч|испеч|противн|гриль|180 ?°|200 ?°/,
-  pan:  /сковород|обжар|поджар|жарит|жарь|жарим|пассеров|вок\b|оладь|блин|сырник|котлет|омлет|яичниц/,
-  pot:  /кастрюл|свари|отвари|варит|вари |варим|кипят|кипени|ковш|бульон|суп|борщ|каша|пельмен|варени/
+  oven:        /духовк|запек|запеч|выпек|выпеч|испеч|противн|180 ?°|200 ?°/,
+  pan:         /сковород|обжар|поджар|жарит|жарь|жарим|пассеров|сотейник|вок(?![а-я])|оладь|блин|сырник|котлет|омлет|яичниц/,
+  pot:         /кастрюл|свари|отвари|варит|вари |варим|кипят|кипени|ковш|бульон|суп|борщ|каша|пельмен|варени/,
+  multicooker: /мультивар/,
+  grill:       /гриль|мангал|шашлык|барбекю|решетк|углях|шампур/,
+  steam:       /на пару|пароварк|паров(ой|ую) /,
+  microwave:   /микроволн|свч/
 };
 
-const BREAKFAST = /завтрак|каш[аи]|омлет|яичниц|сырник|блин|олад|панкейк|гренк|тост|бутерброд|творог|творож|мюсли|гранол|смузи|вафл|кекс|маффин|круассан|фриттат|яйц[оа] |сэндвич/;
+const BREAKFAST = /завтрак|каш[аи]|омлет|яичниц|сырник|блин|олад|панкейк|гренк|тост|творог|творож|мюсли|гранол|смузи|вафл|кекс|маффин|круассан|фриттат|сэндвич|бутерброд/;
 const DINNER = /мяс|говяд|свин|куриц|курин|индей|рыб|лосос|семг|форел|кревет|запеканк|рагу|овощ|котлет|стейк|отбивн|тушен|гарнир|плов|паста|спагетти|пицц|жульен|рулет/;
+const SNACK = /закуск|бутерброд|тост|канапе|тарталет|чипс|крекер|печень|кекс|маффин|батончик|смузи|орех|рулетик|брускет|хумус|паштет/;
+const FESTIVE = /праздн|новогод|рождеств|пасх|юбил|торт|заливн|холодец|канапе|тарталет|фарширов|целиком|рулет|икр|оливье|шуба|мимоз|утк|гус|запеченн(ый|ая) окорок|буженин|наполеон|медовик|красн(ая|ой) рыб/;
 
 function classifyRecipe(r) {
   if (r.meta) return r.meta;
   const title = normalize(r.title || "");
   const text = normalize([r.title, ...(r.steps || [])].join(" "));
   const cat = r.category || "";
+  const steps = (r.steps || []).length;
 
-  // Сложность: из источника или по количеству шагов и времени
+  // Сложность: из источника, иначе — по времени и количеству шагов
   let difficulty = r.d;
-  if (!difficulty) difficulty = (r.time > 60 || (r.steps || []).length > 7) ? "hard" : "easy";
+  if (!difficulty) difficulty = (r.time > 90 || steps > 8) ? "hard" : (r.time > 40 || steps > 5) ? "medium" : "easy";
 
-  // Способ приготовления — по словам в шагах
-  const methods = Object.keys(METHOD_RULES).filter(m => METHOD_RULES[m].test(text));
+  // Способы: все, что нашлись в тексте. Мультиварка — отдельно от кастрюли.
+  let methods = Object.keys(METHOD_RULES).filter(m => METHOD_RULES[m].test(text));
+  if (methods.includes("multicooker")) methods = methods.filter(m => m !== "pot");
+  if (methods.length === 0) methods = ["nocook"]; // ни варить, ни жарить, ни печь не нужно
 
-  // Приём пищи — по категории, названию и рисунку
+  // Приём пищи
   const meals = [];
-  if (BREAKFAST.test(title) || ["pancakes", "eggs", "muffin", "sandwich"].includes(r.pic) || cat === "Напитки") meals.push("breakfast");
-  if (cat === "Супы" || r.pic === "soup" || cat === "Салаты" || cat === "Вторые блюда" ||
+  if (BREAKFAST.test(title) || ["pancakes", "eggs", "muffin"].includes(r.pic)) meals.push("breakfast");
+  if (cat === "Супы" || r.pic === "soup" || cat === "Вторые блюда" || cat === "Салаты" ||
       ["grain", "pasta", "dumplings", "cutlets", "chicken", "meat", "fish", "potato"].includes(r.pic)) meals.push("lunch");
-  if ((cat === "Вторые блюда" || cat === "Салаты" || cat === "Закуски" || DINNER.test(title)) && r.pic !== "soup" && cat !== "Супы") meals.push("dinner");
-  if (meals.length === 0 && (cat === "Выпечка" || cat === "Десерты")) meals.push("breakfast"); // сладкое — к утреннему чаю
+  if ((cat === "Вторые блюда" || cat === "Салаты" || DINNER.test(title)) && r.pic !== "soup" && cat !== "Супы") meals.push("dinner");
+  if (cat === "Закуски" || cat === "Напитки" || SNACK.test(title) || ["sandwich", "cookies", "muffin", "drink"].includes(r.pic)) meals.push("snack");
+  if (FESTIVE.test(title) || r.pic === "cake") meals.push("festive");
+  if (meals.length === 0) meals.push(cat === "Десерты" || cat === "Выпечка" ? "snack" : "lunch");
 
-  return (r.meta = { difficulty, methods, meals: [...new Set(meals)] });
+  // Время
+  const time = !r.time ? null : r.time <= 30 ? "fast" : r.time <= 60 ? "hour" : "long";
+
+  return (r.meta = { difficulty, methods, meals: [...new Set(meals)], time });
 }
 
 // ---------- 2. Подробная инструкция ----------
@@ -75,6 +94,11 @@ function detailedRecipe(r) {
   // Посуда
   const tools = ["разделочная доска", "нож"];
   if (meta.methods.includes("pot")) tools.push("кастрюля");
+  if (meta.methods.includes("multicooker")) tools.push("мультиварка");
+  if (meta.methods.includes("grill")) tools.push("гриль или сковорода-гриль");
+  if (meta.methods.includes("steam")) tools.push("пароварка или кастрюля с паровой вставкой");
+  if (meta.methods.includes("microwave")) tools.push("посуда для микроволновки");
+  if (meta.methods.includes("nocook")) tools.push("миска для смешивания");
   if (meta.methods.includes("pan")) tools.push("сковорода, лопатка");
   if (meta.methods.includes("oven")) tools.push(/форм/.test(text) ? "форма для запекания" : "противень или форма");
   if (/взбе|миксер|венчик/.test(text)) tools.push("миска и венчик или миксер");
@@ -89,7 +113,11 @@ function detailedRecipe(r) {
   if (meta.methods.includes("oven")) tips.push(["pie", "cake", "muffin", "bread", "cookies"].includes(r.pic)
     ? "Не открывай духовку первые две трети времени выпечки, иначе тесто опадёт. Готовность проверяй деревянной шпажкой: она должна выходить сухой."
     : "Готовность мяса проверяй ножом в самом толстом месте: сок должен быть прозрачным. Если верх подгорает, а внутри сыро — накрой форму фольгой.");
-  if (meta.methods.length === 0) tips.push("Нарезай продукты одинаковыми кусочками — так блюдо будет выглядеть аккуратно, а вкус распределится равномерно.");
+  if (meta.methods.includes("multicooker")) tips.push("В мультиварке не открывай крышку во время программы без необходимости: уходит пар и время приготовления увеличивается. Чашу смазывай маслом, чтобы ничего не пригорело.");
+  if (meta.methods.includes("grill")) tips.push("Решётку гриля прогрей и смажь маслом. Переворачивай продукты один раз — так получатся красивые полоски и сочная серединка.");
+  if (meta.methods.includes("steam")) tips.push("Следи, чтобы вода в пароварке не касалась продуктов и не выкипела. Готовность проверяй ножом или зубочисткой.");
+  if (meta.methods.includes("microwave")) tips.push("Используй посуду для микроволновки и накрывай её крышкой с отверстием. Готовь короткими интервалами и перемешивай между ними.");
+  if (meta.methods.includes("nocook")) tips.push("Плита не понадобится. Нарезай продукты одинаковыми кусочками и держи готовое блюдо в холодильнике до подачи.");
 
   // Подача
   const SERVE = {

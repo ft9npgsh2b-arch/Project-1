@@ -27,7 +27,7 @@ body {
   background-color: var(--beige);
   /* Фон — узор: поднос, слева вилка, справа нож (рисует scripts/make_patterns.py) */
   background-image: url("tray.svg");
-  background-size: 300px 190px;
+  background-size: 300px 270px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -56,8 +56,8 @@ body::before, body::after {
   content: "";
   position: fixed;
   top: 0; bottom: 0;
-  width: 120px;
-  background: url("lace.svg") repeat-y;
+  width: 130px;
+  background: url("lace.svg") 0 0 / 130px 260px repeat-y;
   pointer-events: none;   /* сквозь кружево можно кликать */
   z-index: 5;
 }
@@ -81,7 +81,7 @@ body::after  { right: 0; transform: scaleX(-1); }
   top: 18px; bottom: 18px;
   width: 30px;
   background: url("lace.svg") repeat-y;
-  background-size: 60px 80px;
+  background-size: 60px 120px;
   pointer-events: none;
   opacity: .9;
 }
@@ -96,37 +96,80 @@ body::after  { right: 0; transform: scaleX(-1); }
   background-position: center;
 }
 
-/* ---------- 3. Шапка и подвал ---------- */
+/* ---------- 3. Шапка: кружевной медальон с названием и вкладки ---------- */
 .site-header {
   background: var(--cream);
   border-bottom: 1px solid var(--lace);
   box-shadow: 0 1px 0 #fff, 0 4px 0 -2px var(--lace);  /* двойная тонкая линия */
-  position: sticky; top: 0; z-index: 10;
+  position: relative; z-index: 10;
 }
 
 .header-inner {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 14px 20px 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
 }
-.logo { font-size: 30px; text-decoration: none; color: #6e4c34; }
 
-nav a {
-  margin-left: 6px;
-  padding: 8px 16px;
-  border-radius: 999px;
+/* Название внутри кружевного овала (рисует scripts/make_patterns.py) */
+.logo {
+  display: grid;
+  place-items: center;
+  width: 440px; max-width: 100%;
+  aspect-ratio: 440 / 120;
+  background: url("lace-logo.svg") center / contain no-repeat;
+  font-size: 36px;
+  font-style: italic;
+  font-weight: 500;
   text-decoration: none;
-  font-weight: 700;
   color: #6e4c34;
-  transition: background .2s;
 }
-nav a:hover { background: var(--beige); }
-nav a.active { background: var(--lace); }
+
+/* Вкладки: тонкий шрифт с засечками, между ними — ромбики,
+   у активной снизу появляется маленький кружевной фестон */
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 6px;
+  max-width: 100%;
+  overflow-x: auto;           /* на телефоне вкладки листаются пальцем */
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+nav a {
+  position: relative;
+  flex: none;
+  padding: 10px 18px 16px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 21px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text-soft);
+  transition: color .2s;
+}
+nav a + a::before {          /* ромбик-разделитель */
+  content: "";
+  position: absolute; left: -4px; top: 50%;
+  width: 5px; height: 5px;
+  margin-top: -6px;
+  background: var(--lace-dark);
+  transform: rotate(45deg);
+}
+nav a::after {               /* кружевной фестон под вкладкой */
+  content: "";
+  position: absolute; left: 50%; bottom: 2px;
+  width: 0; height: 9px;
+  transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath d='M0 1H12A6 6 0 0 1 0 1Z' fill='%23bc9c7d'/%3E%3Ccircle cx='6' cy='4' r='1.3' fill='%23fbf7f1'/%3E%3C/svg%3E") repeat-x;
+  transition: width .25s;
+}
+nav a:hover { color: var(--accent-dark); }
+nav a:hover::after { width: 30%; }
+nav a.active { color: #6e4c34; }
+nav a.active::after { width: 70%; }
 
 .site-footer { text-align: center; color: var(--text-soft); font-size: 14px; }
 .site-footer p { background: var(--cream); border-top: 1px solid var(--lace); margin: 0; padding: 18px 20px; color: #6e4c34; }
@@ -275,19 +318,6 @@ nav a.active { background: var(--lace); }
 .all-good { font-size: 13px; color: #6f8a4a; font-weight: 700; margin: 4px 0 0; }
 
 #sentinel { height: 1px; }
-/* Кнопки категорий над лентой */
-.filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 30px 0 0; }
-.filter {
-  font: inherit; font-size: 15px; font-weight: 600;
-  padding: 8px 16px; min-height: 40px;
-  border-radius: 999px;
-  border: 1.5px solid var(--lace);
-  background: var(--cream);
-  color: var(--text);
-  cursor: pointer;
-}
-.filter:hover { border-color: var(--lace-dark); }
-.filter.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* ---------- 6. Окно с рецептом ---------- */
 .modal {
@@ -364,16 +394,17 @@ form textarea { resize: vertical; line-height: 1.5; }
 
 /* ---------- 8. Телефоны (экран уже 600px) ---------- */
 @media (max-width: 1240px) {
-  body::before, body::after { width: 60px; background-size: 60px 80px; }
+  body::before, body::after { width: 64px; background-size: 64px 128px; }
   .container, .header-inner { padding-left: 64px; padding-right: 64px; }
 }
 
 @media (max-width: 600px) {
-  body::before, body::after { width: 26px; background-size: 52px 70px; background-position: -26px 0; }
+  body::before, body::after { width: 26px; background-size: 52px 104px; background-position: -14px 0; }
   .container, .header-inner { padding-left: 32px; padding-right: 32px; }
   .lace-frame::before, .lace-frame::after { display: none; }
-  .logo { font-size: 24px; }
-  nav a { padding: 6px 10px; font-size: 14px; margin-left: 0; }
+  .logo { font-size: 26px; }
+  nav { justify-content: flex-start; }
+  nav a { padding: 8px 12px 14px; font-size: 18px; }
   .search-panel, .form-panel { padding: 32px 18px 24px; }
   .search-panel h1, .form-panel h1 { font-size: 32px; }
   .input-box { border-radius: 18px; }
@@ -381,21 +412,88 @@ form textarea { resize: vertical; line-height: 1.5; }
   .ingredients-list { columns: 1; }
 }
 
-/* ---------- 9. Фильтры «Сложность / Когда / Как готовить» ---------- */
-.choices { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 14px; }
-.choice-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
-.choice-label { font-weight: 700; color: var(--text-soft); font-size: 14px; min-width: 110px; text-align: right; }
-.choice {
-  font: inherit; font-size: 14px; padding: 6px 14px; min-height: 36px;
-  border-radius: 999px; border: 1.5px dashed var(--lace-dark);
-  background: transparent; color: var(--text); cursor: pointer;
+/* ---------- 9. Панель фильтров ---------- */
+.filter-panel {
+  margin-top: 28px;
+  background: var(--cream);
+  border: 1.5px solid var(--lace);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0 24px;
 }
-.choice:hover { background: var(--cream); }
-.choice.active { background: var(--lace); border-style: solid; color: #5e4130; font-weight: 700; }
+.filter-panel summary {
+  list-style: none;
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 0;
+  cursor: pointer;
+  color: var(--accent-dark);
+}
+.filter-panel summary::-webkit-details-marker { display: none; }
+.filter-panel summary::after {             /* стрелка-галочка справа */
+  content: ""; margin-left: auto;
+  width: 9px; height: 9px;
+  border-right: 2px solid var(--lace-dark); border-bottom: 2px solid var(--lace-dark);
+  transform: rotate(45deg); transition: transform .2s;
+}
+.filter-panel[open] summary::after { transform: rotate(-135deg); }
+.fp-icon { display: flex; }
+.fp-title { font-family: "Cormorant Garamond", Georgia, serif; font-size: 24px; font-weight: 700; }
+.fp-count { font-size: 13px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+.fp-count:empty { display: none; }
+.filter-panel[open] { padding-bottom: 20px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; border-top: 1px dashed var(--lace); padding-top: 16px; }
+.filter {
+  font: inherit; font-size: 15px; font-weight: 600;
+  padding: 8px 16px; min-height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid var(--lace);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+.filter:hover { border-color: var(--lace-dark); }
+.filter.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 6px 24px; }
+.choice-label {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 20px; font-weight: 700; color: var(--accent-dark);
+  margin: 14px 0 8px;
+}
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 92px; min-height: 76px; padding: 8px 10px;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1.15;
+  color: var(--text);
+  background: #fff;
+  border: 1.5px dashed var(--lace-dark);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background .15s, transform .15s, border-color .15s;
+}
+.tile .icon { color: var(--accent); }
+.tile:hover { background: var(--beige); transform: translateY(-2px); }
+.tile:focus-visible, .filter:focus-visible, nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile.active { background: var(--accent); border: 1.5px solid var(--accent); color: #fff; }
+.tile.active .icon { color: #fff; }
+.fp-reset { margin-top: 18px; font-size: 15px; padding: 8px 20px; }
+
+@media (max-width: 600px) {
+  .filter-panel { padding: 0 14px; }
+  .fp-title { font-size: 21px; }
+  /* на телефоне ряды кнопок не переносятся, а листаются вбок */
+  .filters, .tiles { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; }
+  .filters::-webkit-scrollbar, .tiles::-webkit-scrollbar { display: none; }
+  .filter, .tile { flex: none; }
+  .tile { min-width: 84px; }
+}
 
 /* ---------- 10. Окно рецепта: значки, кнопки, разделы ---------- */
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .badge {
+  display: inline-flex; align-items: center; gap: 5px;
   font-size: 13px; font-weight: 700; padding: 3px 12px; border-radius: 999px;
   border: 1px solid var(--lace-dark); color: var(--accent-dark); background: var(--cream);
 }
@@ -430,7 +528,4 @@ form textarea { resize: vertical; line-height: 1.5; }
   border: none; background: var(--beige); color: var(--accent-dark);
   width: 30px; height: 30px; border-radius: 50%; font-size: 18px; cursor: pointer;
 }
-@media (max-width: 600px) {
-  .choice-label { min-width: 0; width: 100%; text-align: center; }
-  nav a { padding: 5px 8px; font-size: 13px; }
-}
+

@@ -138,8 +138,12 @@ function createRecipeCard(recipe, onClick) {
 // Значки: сложность, приём пищи, способ приготовления
 function recipeBadges(recipe) {
   const m = classifyRecipe(recipe);
-  return [DIFFICULTY_NAMES[m.difficulty], ...m.meals.map(x => MEAL_NAMES[x]), ...m.methods.map(x => METHOD_NAMES[x])]
-    .map(t => `<span class="badge">${t}</span>`).join("");
+  const items = [
+    [m.difficulty, DIFFICULTY_NAMES[m.difficulty]],
+    ...m.meals.map(x => [x, MEAL_NAMES[x]]),
+    ...m.methods.map(x => [x, METHOD_NAMES[x]])
+  ];
+  return items.map(([key, text]) => `<span class="badge">${icon(key, 18)}${text}</span>`).join("");
 }
 
 const listHtml = (items, tag = "ul", cls = "") =>

@@ -1,6 +1,6 @@
 // ============================================================
 // ГЛАВНАЯ СТРАНИЦА: поиск рецептов по продуктам + бесконечная лента
-// Основной источник — 2000 рецептов из интернета (файл js/data-web.js,
+// Основной источник — более 4000 рецептов из интернета (файл js/data-web.js,
 // его собирает Python-скрипт scripts/build_recipes.py).
 // Дополнительно, если есть доступ, ищем в онлайн-базе TheMealDB.
 // ============================================================
@@ -19,8 +19,8 @@ const INTERNET_RECIPES = WEB_RECIPES.map(r => ({
   names: r.i.map(x => x[0]),                                   // только названия — для поиска
   ingredients: r.i.map(([name, amount]) => amount ? `${name} — ${amount}` : name),
   steps: r.s,
-  link: r.u,
-  poster: r.p,
+  link: r.u ? "https://vkuso.ru/recipe/" + r.u : "",
+  poster: r.p ? "https://st.vkuso.ru/data/cache/thumb/" + r.p : "",
   pic: r.pic,
   subtitle: [r.c, r.k].filter(Boolean).join(" · "),
   d: r.d,                 // сложность из источника
@@ -35,7 +35,7 @@ let feed = [];          // найденные рецепты (очередь н�
 let shown = 0;          // сколько уже показано
 let category = "all";   // выбранная категория в фильтре
 // Выбор в остальных фильтрах: "all" = любой
-const choice = { difficulty: "all", meal: "all", method: "all" };
+const choice = { difficulty: "all", meal: "all", method: "all", time: "all" };
 let searchId = 0;       // номер поиска — чтобы старые ответы не смешались с новыми
 
 // ---------- Элементы страницы ----------
@@ -99,9 +99,11 @@ clearBtn.addEventListener("click", () => {
   runSearch();
 });
 
-// ---------- 2. Фильтр по категориям ----------
+// ---------- 2. Панель фильтров ----------
+// Категории — строка кнопок; остальные фильтры — плитки с иконками.
+// Нажатие на выбранную плитку снимает выбор (значит «любой»).
 const CATEGORIES = ["Вторые блюда", "Супы", "Салаты", "Закуски", "Выпечка", "Десерты", "Напитки", "Соусы"];
-filterBox.innerHTML = [["all", "Все"], ...CATEGORIES.map(c => [c, c])]
+filterBox.innerHTML = [["all", "Все блюда"], ...CATEGORIES.map(c => [c, c])]
   .map(([value, label]) => `<button class="filter${value === "all" ? " active" : ""}" data-value="${value}">${label}</button>`)
   .join("");
 filterBox.addEventListener("click", e => {
@@ -109,29 +111,65 @@ filterBox.addEventListener("click", e => {
   if (!btn) return;
   category = btn.dataset.value;
   filterBox.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b === btn));
+  updateFilterCount();
   runSearch();
 });
 
-// Фильтры «Сложность», «Когда», «Как готовить» — группы кнопок
 const CHOICE_GROUPS = [
   ["difficulty", "Сложность", DIFFICULTY_NAMES],
   ["meal", "Когда", MEAL_NAMES],
-  ["method", "Как готовить", METHOD_NAMES]
+  ["method", "Как готовить", METHOD_NAMES],
+  ["time", "Сколько времени", TIME_NAMES]
 ];
-document.getElementById("choices").innerHTML = CHOICE_GROUPS.map(([key, label, names]) => `
+const choicesBox = document.getElementById("choices");
+choicesBox.innerHTML = CHOICE_GROUPS.map(([key, label, names]) => `
   <div class="choice-group" data-key="${key}">
-    <span class="choice-label">${label}:</span>
-    ${[["all", "Любой"], ...Object.entries(names)].map(([v, t]) =>
-      `<button class="choice${v === "all" ? " active" : ""}" data-value="${v}">${t}</button>`).join("")}
+    <p class="choice-label">${label}</p>
+    <div class="tiles">
+      ${Object.entries(names).map(([v, t]) =>
+        `<button class="tile" data-value="${v}" aria-pressed="false">${icon(v)}<span>${t}</span></button>`).join("")}
+    </div>
   </div>`).join("");
-document.getElementById("choices").addEventListener("click", e => {
-  const btn = e.target.closest(".choice");
+
+choicesBox.addEventListener("click", e => {
+  const btn = e.target.closest(".tile");
   if (!btn) return;
-  const group = btn.closest(".choice-group");
-  choice[group.dataset.key] = btn.dataset.value;
-  group.querySelectorAll(".choice").forEach(b => b.classList.toggle("active", b === btn));
+  const key = btn.closest(".choice-group").dataset.key;
+  choice[key] = choice[key] === btn.dataset.value ? "all" : btn.dataset.value;
+  paintChoices();
   runSearch();
 });
+
+function paintChoices() {
+  choicesBox.querySelectorAll(".choice-group").forEach(group => {
+    group.querySelectorAll(".tile").forEach(t => {
+      const on = choice[group.dataset.key] === t.dataset.value;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-pressed", on);
+    });
+  });
+  updateFilterCount();
+}
+
+// Сколько фильтров выбрано — показываем в заголовке панели
+function updateFilterCount() {
+  const n = Object.values(choice).filter(v => v !== "all").length + (category !== "all" ? 1 : 0);
+  document.getElementById("fp-count").textContent = n ? `выбрано: ${n}` : "";
+  document.getElementById("fp-reset").hidden = n === 0;
+}
+
+document.getElementById("fp-reset").addEventListener("click", () => {
+  Object.keys(choice).forEach(k => (choice[k] = "all"));
+  category = "all";
+  filterBox.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b.dataset.value === "all"));
+  paintChoices();
+  runSearch();
+});
+
+// На широком экране панель сразу открыта, на телефоне — свёрнута
+document.getElementById("filter-panel").open = window.innerWidth > 700;
+document.querySelector("#filter-panel summary .fp-icon").innerHTML = icon("filter", 22);
+updateFilterCount();
 
 // Подходит ли рецепт под все выбранные фильтры
 // (у своих рецептов категории нет — по категории их не отсеиваем)
@@ -141,6 +179,7 @@ function inCategory(r) {
   if (choice.difficulty !== "all" && m.difficulty !== choice.difficulty) return false;
   if (choice.meal !== "all" && !m.meals.includes(choice.meal)) return false;
   if (choice.method !== "all" && !m.methods.includes(choice.method)) return false;
+  if (choice.time !== "all" && m.time !== choice.time) return false;
   return true;
 }
 

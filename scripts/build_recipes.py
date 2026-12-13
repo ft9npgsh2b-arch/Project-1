@@ -19,8 +19,8 @@ from pathlib import Path
 
 # Сколько рецептов брать из каждой категории (всего ~2000)
 QUOTA = {
-    "Вторые блюда": 620, "Выпечка": 420, "Салаты": 300, "Закуски": 200,
-    "Десерты": 200, "Супы": 180, "Напитки": 50, "Соусы": 30,
+    "Вторые блюда": 1400, "Выпечка": 900, "Салаты": 600, "Закуски": 500,
+    "Десерты": 450, "Супы": 400, "Напитки": 60, "Соусы": 50,
 }
 
 # Правила выбора рисунка: (слова в названии, вид рисунка). Проверяются по порядку.
@@ -61,6 +61,10 @@ def choose_picture(title, category):
     return CATEGORY_PIC.get(category, "veg")
 
 
+SITE = "https://vkuso.ru/recipe/"
+PHOTOS = "https://st.vkuso.ru/data/cache/thumb/"
+
+
 def parse_minutes(text):
     """'1 час 20 минут' → 80"""
     if not text:
@@ -69,6 +73,19 @@ def parse_minutes(text):
     mins = re.search(r"(\d+)\s*мин", text)
     total = (int(hours.group(1)) * 60 if hours else 0) + (int(mins.group(1)) if mins else 0)
     return total or None
+
+
+def difficulty(raw, steps):
+    """Три уровня: лёгкий / средний / сложный.
+    Источник даёт «Низкая/Средняя/Высокая», но «Высокая» встречается редко,
+    поэтому длинные рецепты средней сложности тоже считаем сложными."""
+    level = raw.get("difficulty")
+    minutes = parse_minutes(raw.get("cooktime")) or 0
+    if level == "Высокая" or (level == "Средняя" and (len(steps) >= 10 or minutes >= 120)):
+        return "hard"
+    if level == "Средняя" or len(steps) >= 9 or minutes >= 90:
+        return "medium"
+    return "easy"
 
 
 def clean(text):
@@ -98,11 +115,11 @@ def convert(raw):
     steps = [clean(s.get("text")) for s in raw.get("instruction") or []]
     steps = [s for s in steps if len(s) > 5]
 
-    # Берём только подробные рецепты: от 4 шагов и от 450 символов текста
+    # Берём только подробные рецепты: от 3 шагов и от 350 символов текста
     total = sum(len(s) for s in steps)
-    if not (3 <= len(ingredients) <= 18 and 4 <= len(steps) <= 16):
+    if not (3 <= len(ingredients) <= 18 and 3 <= len(steps) <= 16):
         return None
-    if not (450 <= total <= 4000):
+    if not (350 <= total <= 3500):
         return None
 
     poster = raw.get("poster") or ""
@@ -116,10 +133,9 @@ def convert(raw):
         "u": raw.get("source") or "",
         "p": poster if poster.startswith("https://") else "",
         "pic": choose_picture(title, category),
-        # Сложность: «Низкая» → лёгкий, «Средняя»/«Высокая» → сложный
-        "d": "easy" if raw.get("difficulty") == "Низкая" else "hard",
-        "ds": clean(raw.get("description"))[:400] or None,   # короткое описание
-        "tip": clean(raw.get("note"))[:500] or None,          # совет автора
+        "d": difficulty(raw, steps),
+        "ds": clean(raw.get("description"))[:260] or None,   # короткое описание
+        "tip": clean(raw.get("note"))[:320] or None,          # совет автора
     }
 
 
@@ -156,6 +172,9 @@ def main():
     random.shuffle(chosen)
     for n, recipe in enumerate(chosen):
         recipe["id"] = f"w{n}"
+        # Укорачиваем ссылки: общее начало адреса сайт допишет сам (экономия ~400 КБ)
+        recipe["u"] = recipe["u"].replace(SITE, "")
+        recipe["p"] = recipe["p"].replace(PHOTOS, "")
 
     out = Path(__file__).resolve().parent.parent / "js" / "data-web.js"
     body = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in chosen)
