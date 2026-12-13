@@ -103,6 +103,12 @@ function recipeImage(recipe) {
   return recipe.image || dishPicture(recipe);
 }
 
+// Пар над горячими блюдами — три размытые струйки, анимация в CSS
+function steamHtml(recipe) {
+  if (recipe.image || !HOT_DISHES.includes(dishKind(recipe))) return "";
+  return `<span class="steam" aria-hidden="true"><i></i><i></i><i></i></span>`;
+}
+
 function createRecipeCard(recipe, onClick) {
   const card = document.createElement("article");
   card.className = "recipe-card";
@@ -119,7 +125,7 @@ function createRecipeCard(recipe, onClick) {
   }
 
   card.innerHTML = `
-    <div class="card-picture"><img src="${escapeHtml(recipeImage(recipe))}" alt="" loading="lazy"></div>
+    <div class="card-picture">${steamHtml(recipe)}<img src="${escapeHtml(recipeImage(recipe))}" alt="" loading="lazy"></div>
     <div class="card-body">
       <span class="source-tag source-${recipe.source}">${SOURCE_LABELS[recipe.source] || ""}</span>
       <h3>${escapeHtml(recipe.title)}</h3>
@@ -166,7 +172,7 @@ function openRecipeModal(recipe) {
   }).join("");
 
   content.innerHTML = `
-    <img class="modal-pic" referrerpolicy="no-referrer" src="${escapeHtml(recipe.poster || recipeImage(recipe))}" alt="">
+    <div class="modal-pic-wrap">${steamHtml(recipe)}<img class="modal-pic" src="${escapeHtml(recipeImage(recipe))}" alt=""></div>
     <span class="source-tag source-${recipe.source}">${SOURCE_LABELS[recipe.source] || ""}</span>
     <h2>${escapeHtml(recipe.title)}</h2>
     <div class="badges">${recipeBadges(recipe)}</div>
@@ -203,8 +209,8 @@ function openRecipeModal(recipe) {
     ${recipe.note ? `<p class="note">${escapeHtml(recipe.note)}</p>` : ""}
     ${recipe.link ? `<p><a class="btn-link" href="${escapeHtml(recipe.link)}" target="_blank" rel="noopener">Открыть рецепт на сайте-источнике</a></p>` : ""}`;
 
-  // Настоящее фото с сайта может не загрузиться — тогда показываем рисунок
-  content.querySelector(".modal-pic").onerror = e => { e.target.onerror = null; e.target.src = recipeImage(recipe); };
+  // Своё фото могло не сохраниться — тогда показываем рисунок
+  content.querySelector(".modal-pic").onerror = e => { e.target.onerror = null; e.target.src = dishPicture(recipe); };
 
   // Кнопка «Любимые»
   const favBtn = content.querySelector("#fav-btn");

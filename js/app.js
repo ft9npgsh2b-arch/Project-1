@@ -349,7 +349,7 @@ function renderDaily(recipe, random = false) {
   const date = new Date().toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
   const m = classifyRecipe(recipe);
   box.innerHTML = `
-    <div class="daily-pic"><img src="${escapeHtml(dishPicture(recipe))}" alt=""></div>
+    <div class="daily-pic">${steamHtml(recipe)}<img src="${escapeHtml(dishPicture(recipe))}" alt=""></div>
     <div class="daily-body">
       <p class="daily-label">${random ? "Случайный рецепт" : "Рецепт дня · " + date}</p>
       <h2>${escapeHtml(recipe.title)}</h2>

@@ -26,7 +26,10 @@
 | `css/style.css` | Внешний вид: цвета, кружева, шрифты |
 | `js/recipes-data.js` | Встроенная база рецептов — сюда можно дописывать свои |
 | `js/data-web.js` | 2000 рецептов из интернета (создаётся скриптом) |
-| `js/illustrations.js` | Рисованные картинки блюд (SVG) |
+| `img/dishes/` | 272 готовые картинки блюд (рисуются скриптом) |
+| `js/illustrations.js`, `js/dish-index.js` | Выбор картинки для рецепта |
+| `scripts/dish-art.js` | «Студия»: рисунки блюд в SVG с объёмным светом, бликами и текстурами |
+| `scripts/render_dishes.js` | Node + Playwright: превращает рисунки в JPG |
 | `css/lace.svg`, `css/lace-logo.svg`, `css/tray.svg` | Кружево по бокам, медальон вокруг названия, фон с круглым подносом (создаются скриптом) |
 | `js/icons.js` | Линейные иконки фильтров |
 | `scripts/build_recipes.py` | Python: скачанный набор рецептов → `js/data-web.js` |
@@ -46,4 +49,10 @@
 ```
 git clone --depth 1 https://github.com/chipslays/russian-recipes-parser /tmp/rrp
 python3 scripts/build_recipes.py /tmp/rrp
+```
+
+## Как перерисовать картинки блюд
+```
+node scripts/render_dishes.js preview preview.png   # лист-образец
+node scripts/render_dishes.js                      # все картинки в img/dishes/
 ```

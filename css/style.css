@@ -697,3 +697,29 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .floaters { display: none; }
 }
+
+/* ---------- 18. Пар над горячими блюдами ---------- */
+.card-picture, .modal-pic-wrap, .daily-pic { position: relative; }
+.steam {
+  position: absolute; left: 50%; top: 14%; z-index: 2;
+  width: 90px; height: 70px; margin-left: -45px;
+  pointer-events: none;
+}
+.steam i {
+  position: absolute; bottom: 0; width: 10px; height: 46px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .8);
+  filter: blur(7px);
+  opacity: 0;
+  animation: steam 3.6s ease-in-out infinite;
+}
+.steam i:nth-child(1) { left: 18px; }
+.steam i:nth-child(2) { left: 42px; animation-delay: 1.2s; }
+.steam i:nth-child(3) { left: 64px; animation-delay: 2.4s; }
+@keyframes steam {
+  0% { transform: translateY(14px) scaleX(.8); opacity: 0; }
+  35% { opacity: .65; }
+  100% { transform: translateY(-34px) translateX(6px) scaleX(1.6); opacity: 0; }
+}
+.modal-pic-wrap .steam, .daily-pic .steam { transform: scale(1.6); top: 18%; }
+.modal-pic-wrap .modal-pic { margin-bottom: 14px; }
