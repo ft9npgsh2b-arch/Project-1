@@ -49,6 +49,7 @@ form.addEventListener("submit", e => {
     title: document.getElementById("f-title").value.trim(),
     time: Number(document.getElementById("f-time").value) || "",
     pic: document.getElementById("f-pic").value,
+    d: document.getElementById("f-d").value,
     ingredients: lines("f-ingredients"),
     steps: lines("f-steps"),
     note: document.getElementById("f-note").value.trim(),
@@ -87,6 +88,7 @@ function startEdit(recipe) {
   document.getElementById("f-title").value = recipe.title;
   document.getElementById("f-time").value = recipe.time || "";
   document.getElementById("f-pic").value = recipe.pic || guessPicture(recipe);
+  document.getElementById("f-d").value = recipe.d || "easy";
   document.getElementById("f-ingredients").value = recipe.ingredients.join("\n");
   document.getElementById("f-steps").value = recipe.steps.join("\n");
   document.getElementById("f-note").value = recipe.note || "";

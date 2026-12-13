@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Любимые — Кружевная кухня</title>
+  <meta name="claude:search" content="Вкладка любимых рецептов на сайте с кружевным бежевым дизайном: сохранённые понравившиеся рецепты карточками с рисунками.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">Кружевная кухня</a>
+      <nav>
+        <a href="index.html">Найти рецепт</a>
+        <a href="favorites.html" class="active">Любимые</a>
+        <a href="shopping.html">Список продуктов</a>
+        <a href="my-recipes.html">Мои рецепты</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lace-frame form-panel center">
+      <h1>Любимые рецепты</h1>
+      <p class="hint">Открой рецепт и нажми «Добавить в любимые» — он появится здесь</p>
+    </section>
+    <p id="fav-status" class="status"></p>
+    <section id="fav-list" class="recipe-grid"></section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Кружевная кухня</p>
+  </footer>
+
+  <div id="recipe-modal" class="modal">
+    <div class="modal-box lace-frame">
+      <button class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="js/recipes-data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/details.js"></script>
+  <script src="js/illustrations.js"></script>
+  <script src="js/favorites.js"></script>
+</body>
+</html>

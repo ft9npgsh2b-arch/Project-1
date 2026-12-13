@@ -23,6 +23,9 @@ const INTERNET_RECIPES = WEB_RECIPES.map(r => ({
   poster: r.p,
   pic: r.pic,
   subtitle: [r.c, r.k].filter(Boolean).join(" · "),
+  d: r.d,                 // сложность из источника
+  description: r.ds,      // описание автора
+  tip: r.tip,             // совет автора
   note: "Источник: vkuso.ru"
 }));
 
@@ -31,6 +34,8 @@ let products = [];      // продукты, которые ввёл польз�
 let feed = [];          // найденные рецепты (очередь на показ)
 let shown = 0;          // сколько уже показано
 let category = "all";   // выбранная категория в фильтре
+// Выбор в остальных фильтрах: "all" = любой
+const choice = { difficulty: "all", meal: "all", method: "all" };
 let searchId = 0;       // номер поиска — чтобы старые ответы не смешались с новыми
 
 // ---------- Элементы страницы ----------
@@ -107,8 +112,37 @@ filterBox.addEventListener("click", e => {
   runSearch();
 });
 
-// Подходит ли рецепт под выбранную категорию (у своих рецептов категории нет — показываем всегда)
-const inCategory = r => category === "all" || !r.category || r.category === category;
+// Фильтры «Сложность», «Когда», «Как готовить» — группы кнопок
+const CHOICE_GROUPS = [
+  ["difficulty", "Сложность", DIFFICULTY_NAMES],
+  ["meal", "Когда", MEAL_NAMES],
+  ["method", "Как готовить", METHOD_NAMES]
+];
+document.getElementById("choices").innerHTML = CHOICE_GROUPS.map(([key, label, names]) => `
+  <div class="choice-group" data-key="${key}">
+    <span class="choice-label">${label}:</span>
+    ${[["all", "Любой"], ...Object.entries(names)].map(([v, t]) =>
+      `<button class="choice${v === "all" ? " active" : ""}" data-value="${v}">${t}</button>`).join("")}
+  </div>`).join("");
+document.getElementById("choices").addEventListener("click", e => {
+  const btn = e.target.closest(".choice");
+  if (!btn) return;
+  const group = btn.closest(".choice-group");
+  choice[group.dataset.key] = btn.dataset.value;
+  group.querySelectorAll(".choice").forEach(b => b.classList.toggle("active", b === btn));
+  runSearch();
+});
+
+// Подходит ли рецепт под все выбранные фильтры
+// (у своих рецептов категории нет — по категории их не отсеиваем)
+function inCategory(r) {
+  if (category !== "all" && r.category && r.category !== category) return false;
+  const m = classifyRecipe(r);
+  if (choice.difficulty !== "all" && m.difficulty !== choice.difficulty) return false;
+  if (choice.meal !== "all" && !m.meals.includes(choice.meal)) return false;
+  if (choice.method !== "all" && !m.methods.includes(choice.method)) return false;
+  return true;
+}
 
 // ---------- 3. Лента: показываем рецепты порциями ----------
 function resetFeed() {
@@ -165,7 +199,7 @@ async function runSearch() {
     .sort((a, b) => b.rank - a.rank);
 
   // б) Придуманные рецепты вставляем в ленту не первыми, а между найденными
-  const generated = category === "all" ? generateRecipes(products) : [];
+  const generated = category === "all" ? generateRecipes(products).filter(inCategory) : [];
   feed = [...found];
   generated.forEach((g, i) => feed.splice(Math.min(feed.length, 5 + i * 7), 0, g));
 
@@ -188,7 +222,7 @@ function ingredientsOverlap(a, b) {
 }
 
 async function searchMealDb(items) {
-  if (category !== "all") return [];
+  if (category !== "all" || Object.values(choice).some(v => v !== "all")) return [];
   const english = [...new Set(items.map(translateToEnglish).filter(Boolean))];
   if (english.length === 0) return [];
 

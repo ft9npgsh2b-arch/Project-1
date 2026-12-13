@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Список продуктов — Кружевная кухня</title>
+  <meta name="claude:search" content="Список покупок на сайте рецептов с кружевным дизайном: продукты для выбранных рецептов с галочками, сгруппированные по рецептам.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">Кружевная кухня</a>
+      <nav>
+        <a href="index.html">Найти рецепт</a>
+        <a href="favorites.html">Любимые</a>
+        <a href="shopping.html" class="active">Список продуктов</a>
+        <a href="my-recipes.html">Мои рецепты</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lace-frame form-panel">
+      <h1>Список продуктов</h1>
+      <p class="hint">Продукты из рецептов, для которых нажата кнопка «Создать список покупок». Отмечай купленное галочкой.</p>
+      <form id="add-item" class="add-item">
+        <input id="item-name" type="text" placeholder="Добавить свой продукт, например: хлеб" autocomplete="off">
+        <button class="btn" type="submit">Добавить</button>
+      </form>
+      <div id="shop-list"></div>
+      <div class="buttons">
+        <button id="copy-list" class="btn btn-ghost" type="button">Скопировать список</button>
+        <button id="clear-done" class="btn btn-ghost" type="button">Убрать купленное</button>
+        <button id="clear-all" class="btn btn-ghost" type="button">Очистить всё</button>
+      </div>
+      <p id="shop-msg" class="action-msg"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Кружевная кухня</p>
+  </footer>
+
+  <div id="recipe-modal" class="modal">
+    <div class="modal-box lace-frame">
+      <button class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="js/recipes-data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/details.js"></script>
+  <script src="js/shopping.js"></script>
+</body>
+</html>

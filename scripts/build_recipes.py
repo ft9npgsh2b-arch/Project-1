@@ -98,10 +98,11 @@ def convert(raw):
     steps = [clean(s.get("text")) for s in raw.get("instruction") or []]
     steps = [s for s in steps if len(s) > 5]
 
-    # Отбрасываем неполные и слишком громоздкие рецепты
-    if not (3 <= len(ingredients) <= 16 and 2 <= len(steps) <= 12):
+    # Берём только подробные рецепты: от 4 шагов и от 450 символов текста
+    total = sum(len(s) for s in steps)
+    if not (3 <= len(ingredients) <= 18 and 4 <= len(steps) <= 16):
         return None
-    if sum(len(s) for s in steps) > 2500:
+    if not (450 <= total <= 4000):
         return None
 
     poster = raw.get("poster") or ""
@@ -115,6 +116,10 @@ def convert(raw):
         "u": raw.get("source") or "",
         "p": poster if poster.startswith("https://") else "",
         "pic": choose_picture(title, category),
+        # Сложность: «Низкая» → лёгкий, «Средняя»/«Высокая» → сложный
+        "d": "easy" if raw.get("difficulty") == "Низкая" else "hard",
+        "ds": clean(raw.get("description"))[:400] or None,   # короткое описание
+        "tip": clean(raw.get("note"))[:500] or None,          # совет автора
     }
 
 
@@ -143,8 +148,8 @@ def main():
     chosen = []
     for category, limit in QUOTA.items():
         items = by_category[category]
-        # Сначала рецепты, где указано время приготовления
-        items.sort(key=lambda r: (r["m"] is None, random.random()))
+        # Сначала рецепты с указанным временем и самыми подробными шагами
+        items.sort(key=lambda r: (r["m"] is None, -min(len(r["s"]), 8), random.random()))
         chosen.extend(items[:limit])
         print(f"  {category}: {min(limit, len(items))} из {len(items)}")
 

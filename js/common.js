@@ -45,7 +45,7 @@ function ingredientMatches(recipeIngredient, userItem) {
 function scoreRecipe(recipe, userItems) {
   const have = [];
   const missing = [];
-  (recipe.names || recipe.ingredients).forEach(ing => {
+  (recipe.names || recipe.ingredients.map(ingredientName)).forEach(ing => {
     const isStaple = PANTRY_STAPLES.some(s => ingredientMatches(ing, s));
     if (userItems.some(u => ingredientMatches(ing, u))) have.push(ing);
     else if (!isStaple) missing.push(ing);
@@ -135,36 +135,80 @@ function createRecipeCard(recipe, onClick) {
 }
 
 // ---------- 6. Всплывающее окно с полным рецептом ----------
+// Значки: сложность, приём пищи, способ приготовления
+function recipeBadges(recipe) {
+  const m = classifyRecipe(recipe);
+  return [DIFFICULTY_NAMES[m.difficulty], ...m.meals.map(x => MEAL_NAMES[x]), ...m.methods.map(x => METHOD_NAMES[x])]
+    .map(t => `<span class="badge">${t}</span>`).join("");
+}
+
+const listHtml = (items, tag = "ul", cls = "") =>
+  `<${tag} class="${cls}">${items.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</${tag}>`;
+
 function openRecipeModal(recipe) {
   const modal = document.getElementById("recipe-modal");
   const content = modal.querySelector(".modal-content");
+  const d = detailedRecipe(recipe);
 
   // Ингредиент вида "мука — 2 стакана": название обычным текстом, количество — серым
   const ingredientsHtml = (recipe.ingredients || []).map(i => {
     const [name, amount] = String(i).split(" — ");
     return `<li>${escapeHtml(name)}${amount ? ` <span>— ${escapeHtml(amount)}</span>` : ""}</li>`;
   }).join("");
-  const stepsHtml = (recipe.steps || [])
-    .map(s => `<li>${escapeHtml(s)}</li>`).join("");
 
   content.innerHTML = `
     <img class="modal-pic" src="${escapeHtml(recipe.poster || recipeImage(recipe))}" alt="">
     <span class="source-tag source-${recipe.source}">${SOURCE_LABELS[recipe.source] || ""}</span>
     <h2>${escapeHtml(recipe.title)}</h2>
+    <div class="badges">${recipeBadges(recipe)}</div>
     ${recipe.time ? `<p class="time">Время приготовления: ${escapeHtml(recipe.time)} мин</p>` : ""}
     ${recipe.subtitle ? `<p class="subtitle">${escapeHtml(recipe.subtitle)}</p>` : ""}
-    ${recipe.note ? `<p class="note">${escapeHtml(recipe.note)}</p>` : ""}
+    ${recipe.description ? `<p class="description">${escapeHtml(recipe.description)}</p>` : ""}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="fav-btn"></button>
+      <button class="btn" id="shop-btn">Создать список покупок</button>
+    </div>
+    <p class="action-msg" id="action-msg"></p>
     <div class="lace-divider"></div>
     <h3>Ингредиенты</h3>
     <ul class="ingredients-list">${ingredientsHtml}</ul>
-    <h3>Приготовление</h3>
-    <ol class="steps-list">${stepsHtml}</ol>
+    <h3>Посуда</h3>
+    <p>${escapeHtml(d.tools.join(", "))}.</p>
+    <h3>Подготовка</h3>
+    ${listHtml(d.prep, "ul", "prep-list")}
+    <h3>Приготовление по шагам</h3>
+    ${listHtml(recipe.steps || [], "ol", "steps-list")}
+    <h3>Советы</h3>
+    ${listHtml(d.tips, "ul", "tips-list")}
+    <h3>Подача</h3>
+    <p>${escapeHtml(d.serve)}</p>
+    ${recipe.note ? `<p class="note">${escapeHtml(recipe.note)}</p>` : ""}
     ${recipe.link ? `<p><a class="btn-link" href="${escapeHtml(recipe.link)}" target="_blank" rel="noopener">Открыть рецепт на сайте-источнике</a></p>` : ""}`;
 
   // Настоящее фото с сайта может не загрузиться — тогда показываем рисунок
   content.querySelector(".modal-pic").onerror = e => { e.target.onerror = null; e.target.src = recipeImage(recipe); };
 
+  // Кнопка «Любимые»
+  const favBtn = content.querySelector("#fav-btn");
+  const msg = content.querySelector("#action-msg");
+  const paintFav = on => { favBtn.textContent = on ? "В любимых ♥" : "Добавить в любимые ♡"; favBtn.classList.toggle("on", on); };
+  paintFav(isFavorite(recipe));
+  favBtn.onclick = () => {
+    const on = toggleFavorite(recipe);
+    paintFav(on);
+    msg.innerHTML = on ? 'Сохранено во вкладке <a href="favorites.html">Любимые</a>' : "Убрано из любимых";
+  };
+
+  // Кнопка «Создать список покупок»
+  content.querySelector("#shop-btn").onclick = () => {
+    const n = addRecipeToShopping(recipe);
+    msg.innerHTML = n
+      ? `Добавлено продуктов: ${n}. Открой вкладку <a href="shopping.html">Список продуктов</a>`
+      : 'Эти продукты уже есть в <a href="shopping.html">списке</a>';
+  };
+
   modal.classList.add("open");
+  modal.scrollTop = 0;
   document.body.style.overflow = "hidden"; // запрещаем прокрутку фона
 }
 
