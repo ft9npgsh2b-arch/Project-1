@@ -222,6 +222,7 @@ function tickTimers() {
       t.el.querySelector(".timer-pause").textContent = "Ок";
       saveTimers();
       ring();
+      showAlarm(t.title);
       t.ringLoop = setInterval(() => (t.done && timers.includes(t) ? ring() : clearInterval(t.ringLoop)), 4000);
     }
   });
@@ -230,6 +231,22 @@ function tickTimers() {
   const dock = document.getElementById("timer-dock");
   document.documentElement.style.setProperty("--dock-h", dock && timers.length ? dock.offsetHeight + 10 + "px" : "0px");
   if (timers.length === 0) { clearInterval(timerLoop); timerLoop = null; }
+}
+
+// Большой звенящий будильник на весь экран (≈3 секунды)
+function showAlarm(title) {
+  document.querySelector(".alarm-overlay")?.remove();
+  const box = document.createElement("div");
+  box.className = "alarm-overlay";
+  box.innerHTML = `
+    <div class="alarm-waves"><i></i><i></i><i></i></div>
+    <div class="alarm-clock">${clockSvg()}<span class="hammer"></span></div>
+    <p class="alarm-text">Время вышло!</p>
+    <p class="alarm-sub">${escapeHtml(title)}</p>`;
+  document.body.appendChild(box);
+  const close = () => { box.classList.add("hide"); setTimeout(() => box.remove(), 400); };
+  box.onclick = close;
+  setTimeout(close, 3200);
 }
 
 // ---------- 5. Режим «Приготовить»: шаги по одному крупно ----------

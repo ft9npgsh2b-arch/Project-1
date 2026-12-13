@@ -9,6 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Перелистывание: если пришли с другой вкладки — лист бумаги лежит на экране с первого кадра
+    try { if (sessionStorage.getItem("pageTurn")) { sessionStorage.removeItem("pageTurn"); document.documentElement.classList.add("page-enter"); } } catch (e) {}
+  </script>
 </head>
 <body>
 

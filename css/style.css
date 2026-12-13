@@ -796,24 +796,93 @@ body.timer-alarm .timer-dock::before {
 }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: .9; transform: scale(1); } }
 
-/* ---------- 19. Перелистывание страницы книги ---------- */
-html { background: #cdb79c; }                       /* «обложка» под страницей */
-html.page-leave, html.page-enter { perspective: 1800px; perspective-origin: 0 50vh; overflow-x: hidden; }
-html.page-leave body { transform-origin: left center; animation: pageOut .52s cubic-bezier(.5, 0, .9, .6) forwards; }
-html.page-leave body::after, html.page-enter body::after {
-  content: ""; position: fixed; inset: 0; z-index: 500; pointer-events: none;
+/* ---------- 19. Перелистывание страницы книги ----------
+   Поверх страницы проезжает один «лист бумаги». Двигается только он (transform),
+   поэтому браузер считает анимацию на видеокарте — она плавная даже на телефоне. */
+.page-sheet, html.page-enter::after {
+  content: "";
+  position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  background:
+    url("lace-logo.svg") center / min(78%, 440px) no-repeat,
+    linear-gradient(90deg, #efe3d1 0%, #fbf7f1 12%, #fbf7f1 88%, #eadcc8 100%);
+  box-shadow: -30px 0 60px rgba(60, 40, 20, .35), inset 6px 0 0 #e2d1bb;
+  will-change: transform;
+  backface-visibility: hidden;
 }
-html.page-leave body::after { background: linear-gradient(90deg, rgba(60, 40, 20, 0), rgba(60, 40, 20, .55)); animation: shade .52s ease-in forwards; }
-html.page-enter body { transform-origin: left center; animation: pageIn .75s cubic-bezier(.2, .8, .3, 1); }
-html.page-enter body::after { background: linear-gradient(90deg, rgba(60, 40, 20, .45), rgba(60, 40, 20, 0) 60%); animation: shadeAway .75s ease-out forwards; }
-@keyframes pageOut { to { transform: rotateY(-88deg); } }
-@keyframes shade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pageIn { from { transform: rotateY(18deg); } }
-@keyframes shadeAway { to { opacity: 0; } }
+/* Уход: лист выезжает справа и, чуть поворачиваясь, накрывает экран */
+.page-sheet {
+  transform-origin: left center;
+  animation: sheetIn .45s cubic-bezier(.55, .05, .35, 1) forwards;
+}
+@keyframes sheetIn {
+  from { transform: perspective(1400px) translate3d(100%, 0, 0) rotateY(-28deg); }
+  to   { transform: perspective(1400px) translate3d(0, 0, 0) rotateY(0); }
+}
+/* Приход: тот же лист уезжает влево и открывает новую страницу */
+html.page-enter::after {
+  transform-origin: right center;
+  box-shadow: 30px 0 60px rgba(60, 40, 20, .35), inset -6px 0 0 #e2d1bb;
+  animation: sheetOut .6s cubic-bezier(.45, 0, .2, 1) .05s forwards;
+}
+@keyframes sheetOut {
+  from { transform: perspective(1400px) translate3d(0, 0, 0) rotateY(0); }
+  to   { transform: perspective(1400px) translate3d(-105%, 0, 0) rotateY(28deg); }
+}
+/* Новая страница чуть «ложится» на место, пока лист уезжает */
+html.page-enter main { animation: settle .7s cubic-bezier(.2, .8, .3, 1); }
+@keyframes settle { from { transform: translate3d(18px, 0, 0); opacity: .6; } }
 
 main, .site-header, .site-footer { position: relative; z-index: 1; }
 
+/* ---------- 20. Будильник на весь экран, когда время вышло ---------- */
+.alarm-overlay {
+  position: fixed; inset: 0; z-index: 900;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 236, 226, .96), rgba(192, 57, 43, .55));
+  animation: alarmIn .35s cubic-bezier(.2, 1.4, .4, 1);
+  cursor: pointer; text-align: center; padding: 20px;
+}
+.alarm-overlay.hide { animation: alarmOut .4s ease forwards; }
+@keyframes alarmIn { from { opacity: 0; transform: scale(.7); } }
+@keyframes alarmOut { to { opacity: 0; transform: scale(1.15); } }
+.alarm-clock { position: relative; width: min(220px, 55vw); aspect-ratio: 1; animation: alarmJump .14s linear infinite; }
+.alarm-clock .clock { width: 100%; height: 100%; }
+.alarm-clock .clock .face { stroke: #c0392b; stroke-width: 4; }
+.alarm-clock .clock .ring { stroke: #c0392b; stroke-dashoffset: 0 !important; }
+.alarm-clock .clock .bells path { fill: #c0392b; stroke: #c0392b; }
+.alarm-clock .clock .bells { animation: bellRing .07s linear infinite; transform-origin: 50px 12px; }
+.alarm-clock .clock .hand-sec { animation: spin 1s linear infinite; }
+/* молоточек между колокольчиками */
+.hammer {
+  position: absolute; left: 50%; top: 2%; width: 4%; height: 14%; margin-left: -2%;
+  background: #8f3a28; border-radius: 4px; transform-origin: 50% 100%;
+  animation: hammer .07s linear infinite alternate;
+}
+.hammer::before { content: ""; position: absolute; left: -60%; top: -20%; width: 220%; height: 40%; border-radius: 50%; background: #8f3a28; }
+@keyframes alarmJump {
+  0% { transform: rotate(-9deg) translate(-3px, 0); }
+  25% { transform: rotate(0) translate(0, -6px); }
+  50% { transform: rotate(9deg) translate(3px, 0); }
+  75% { transform: rotate(0) translate(0, -3px); }
+  100% { transform: rotate(-9deg) translate(-3px, 0); }
+}
+@keyframes bellRing { 50% { transform: translateY(-3px) rotate(5deg); } }
+@keyframes hammer { from { transform: rotate(-35deg); } to { transform: rotate(35deg); } }
+/* звуковые волны расходятся кругами */
+.alarm-waves { position: absolute; left: 50%; top: 45%; width: 0; height: 0; }
+.alarm-waves i {
+  position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; border-radius: 50%;
+  border: 4px solid rgba(192, 57, 43, .55);
+  animation: wave 1.2s ease-out infinite;
+}
+.alarm-waves i:nth-child(2) { animation-delay: .4s; }
+.alarm-waves i:nth-child(3) { animation-delay: .8s; }
+@keyframes wave { from { transform: scale(.4); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+.alarm-text { margin: 18px 0 0; font-family: "Cormorant Garamond", serif; font-size: clamp(40px, 9vw, 64px); font-weight: 700; color: #8f2a1c; animation: beat .6s ease-in-out infinite; }
+.alarm-sub { margin: 0; font-size: 17px; color: #6b2a1c; max-width: 420px; }
+
 @media (prefers-reduced-motion: reduce) {
+  html.page-enter::after { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .floaters { display: none; }
 }

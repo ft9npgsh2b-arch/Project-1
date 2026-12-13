@@ -322,22 +322,29 @@ function startFloaters() {
 }
 
 // ---------- 8. Переход между вкладками: перелистывание страницы книги ----------
-// При нажатии на вкладку страница «поворачивается» вокруг левого края, как лист книги,
-// и только потом открывается новая. Новая страница появляется, «ложась» на место.
+// Уход: поверх страницы выезжает лист бумаги и накрывает её, затем открывается новая.
+// Приход: в <head> каждой страницы маленький скрипт ставит класс page-enter ещё до
+// отрисовки — лист уже лежит на экране и плавно уезжает влево.
 function setupPageTurn() {
+  const html = document.documentElement;
+  if (html.classList.contains("page-enter")) {
+    setTimeout(() => html.classList.remove("page-enter"), 800);
+  }
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.documentElement.classList.add("page-enter");
-  setTimeout(() => document.documentElement.classList.remove("page-enter"), 900);
   document.addEventListener("click", e => {
     const a = e.target.closest("a[href$='.html']");
     if (!a || a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (a.getAttribute("href") === location.pathname.split("/").pop()) { e.preventDefault(); return; }
     e.preventDefault();
-    document.documentElement.classList.add("page-leave");
-    setTimeout(() => (location.href = a.href), 520);
+    if (a.getAttribute("href") === location.pathname.split("/").pop()) return;   // та же страница
+    if (document.querySelector(".page-sheet")) return;                          // уже листаем
+    const sheet = document.createElement("div");
+    sheet.className = "page-sheet";
+    document.body.appendChild(sheet);
+    try { sessionStorage.setItem("pageTurn", "1"); } catch (err) { /* без памяти — просто без анимации прихода */ }
+    sheet.addEventListener("animationend", () => (location.href = a.href), { once: true });
   });
-  // При возврате кнопкой «Назад» браузер может показать страницу из памяти — убираем поворот
-  window.addEventListener("pageshow", () => document.documentElement.classList.remove("page-leave"));
+  // Возврат кнопкой «Назад»: браузер может показать страницу из памяти — убираем лист
+  window.addEventListener("pageshow", () => document.querySelectorAll(".page-sheet").forEach(x => x.remove()));
 }
 
 // Когда страница загрузилась — подключаем закрытие окна
