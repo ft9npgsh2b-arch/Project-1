@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мои рецепты — Кружевная кухня</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">🌸 Кружевная кухня</a>
+      <nav>
+        <a href="index.html">Найти рецепт</a>
+        <a href="my-recipes.html" class="active">Мои рецепты</a>
+      </nav>
+    </div>
+    <div class="lace-edge"></div>
+  </header>
+
+  <main class="container">
+
+    <!-- ФОРМА ДОБАВЛЕНИЯ РЕЦЕПТА -->
+    <section class="lace-frame form-panel">
+      <h1 id="form-title">Новый рецепт</h1>
+      <p class="hint">Твои рецепты сохраняются в этом браузере и тоже участвуют в поиске по продуктам</p>
+
+      <form id="recipe-form">
+        <div class="form-row">
+          <label class="grow">Название
+            <input id="f-title" type="text" required placeholder="Бабушкин пирог с вишней">
+          </label>
+          <label>Время, мин
+            <input id="f-time" type="number" min="1" placeholder="45">
+          </label>
+          <label>Значок
+            <select id="f-emoji">
+              <option>🍽️</option><option>🍰</option><option>🥧</option><option>🍲</option>
+              <option>🥗</option><option>🍝</option><option>🍗</option><option>🐟</option>
+              <option>🥞</option><option>🍪</option><option>🧁</option><option>🍹</option>
+            </select>
+          </label>
+        </div>
+
+        <label>Ингредиенты <small>(каждый с новой строки)</small>
+          <textarea id="f-ingredients" rows="5" required placeholder="вишня — 300 г&#10;мука — 2 стакана&#10;яйца — 3 шт"></textarea>
+        </label>
+
+        <label>Шаги приготовления <small>(каждый шаг с новой строки)</small>
+          <textarea id="f-steps" rows="5" required placeholder="Взбить яйца с сахаром&#10;Добавить муку&#10;Выпекать 40 минут"></textarea>
+        </label>
+
+        <label>Заметка <small>(необязательно)</small>
+          <input id="f-note" type="text" placeholder="Рецепт от мамы, лучше всего с чаем">
+        </label>
+
+        <label class="photo-label">📷 Фото блюда <small>(необязательно)</small>
+          <input id="f-photo" type="file" accept="image/*">
+        </label>
+        <div id="photo-preview" class="photo-preview"></div>
+
+        <div class="buttons">
+          <button type="submit" class="btn">Сохранить рецепт 💗</button>
+          <button type="button" id="cancel-edit" class="btn btn-ghost" hidden>Отменить</button>
+        </div>
+      </form>
+    </section>
+
+    <h2 class="section-title">Моя книга рецептов</h2>
+    <p id="empty-text" class="status">Здесь пока пусто — добавь свой первый рецепт выше ✨</p>
+    <section id="my-list" class="recipe-grid"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="lace-edge flip"></div>
+    <p>Сделано с любовью 💗</p>
+  </footer>
+
+  <div id="recipe-modal" class="modal">
+    <div class="modal-box lace-frame">
+      <button class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-content"></div>
+    </div>
+  </div>
+
+  <script src="js/recipes-data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/my-recipes.js"></script>
+</body>
+</html>

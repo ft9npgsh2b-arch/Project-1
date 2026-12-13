@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кружевная кухня — рецепты из того, что есть дома</title>
+  <!-- Красивые шрифты от Google: заголовки и основной текст -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ШАПКА САЙТА с кружевной каймой -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="index.html">🌸 Кружевная кухня</a>
+      <nav>
+        <a href="index.html" class="active">Найти рецепт</a>
+        <a href="my-recipes.html">Мои рецепты</a>
+      </nav>
+    </div>
+    <div class="lace-edge"></div>
+  </header>
+
+  <main class="container">
+
+    <!-- БЛОК ПОИСКА -->
+    <section class="search-panel lace-frame">
+      <h1>Что есть в холодильнике?</h1>
+      <p class="hint">Впиши продукты по одному и нажимай <b>Enter</b> (или через запятую) — я найду и придумаю рецепты</p>
+
+      <div class="input-box">
+        <div id="chips" class="chips"></div>
+        <input id="product-input" type="text" placeholder="например: курица, рис, помидоры…" autocomplete="off">
+      </div>
+
+      <div class="quick">
+        <span>Быстро добавить:</span>
+        <button class="quick-chip">курица</button>
+        <button class="quick-chip">яйца</button>
+        <button class="quick-chip">картофель</button>
+        <button class="quick-chip">помидоры</button>
+        <button class="quick-chip">сыр</button>
+        <button class="quick-chip">рис</button>
+        <button class="quick-chip">грибы</button>
+        <button class="quick-chip">лук</button>
+        <button class="quick-chip">макароны</button>
+        <button class="quick-chip">яблоки</button>
+      </div>
+
+      <div class="buttons">
+        <button id="search-btn" class="btn">Найти рецепты ✨</button>
+        <button id="clear-btn" class="btn btn-ghost" hidden>Очистить</button>
+      </div>
+    </section>
+
+    <p id="status" class="status"></p>
+
+    <!-- СЮДА СКРИПТ ДОБАВЛЯЕТ КАРТОЧКИ РЕЦЕПТОВ -->
+    <section id="results" class="recipe-grid"></section>
+
+    <!-- Невидимый «датчик» внизу: когда до него долистали — грузим ещё -->
+    <div id="sentinel"></div>
+    <div id="loader" class="loader" hidden>Загружаю ещё рецепты…</div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="lace-edge flip"></div>
+    <p>Сделано с любовью 💗 · Часть рецептов — из открытой базы <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a></p>
+  </footer>
+
+  <!-- ВСПЛЫВАЮЩЕЕ ОКНО С РЕЦЕПТОМ -->
+  <div id="recipe-modal" class="modal">
+    <div class="modal-box lace-frame">
+      <button class="modal-close" aria-label="Закрыть">×</button>
+      <div class="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Скрипты. Порядок важен: сначала данные, потом функции, потом сама страница -->
+  <script src="js/recipes-data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

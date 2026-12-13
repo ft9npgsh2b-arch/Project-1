@@ -1,0 +1,356 @@
+/* ============================================================
+   СТИЛИ САЙТА «КРУЖЕВНАЯ КУХНЯ»
+   CSS отвечает за то, КАК выглядит страница: цвета, шрифты, отступы.
+   ============================================================ */
+
+/* ---------- 1. Палитра ----------
+   Переменные: меняешь цвет здесь — он меняется на всём сайте. */
+:root {
+  --beige:       #f4ebe0;  /* основной фон */
+  --cream:       #fbf7f1;  /* карточки, панели */
+  --lace:        #d9c2a7;  /* кружево (на пару тонов темнее фона) */
+  --lace-dark:   #bc9c7d;  /* кружево потемнее, рамки */
+  --accent:      #a57a5a;  /* кнопки */
+  --accent-dark: #8a6246;
+  --text:        #5b4637;
+  --text-soft:   #8c7462;
+  --radius:      18px;
+  --shadow:      0 6px 20px rgba(140, 105, 75, 0.12);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Nunito", system-ui, sans-serif;
+  color: var(--text);
+  background-color: var(--beige);
+  /* Фон — узор «кружевная салфетка»: кольца из точек, повторяются плиткой */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23e6d6c3' stroke-width='1.2'%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3Ccircle cx='60' cy='60' r='18' stroke-dasharray='2 4'/%3E%3Ccircle cx='60' cy='60' r='8'/%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='120' cy='0' r='14'/%3E%3Ccircle cx='0' cy='120' r='14'/%3E%3Ccircle cx='120' cy='120' r='14'/%3E%3C/g%3E%3Cg fill='%23e6d6c3'%3E%3Ccircle cx='60' cy='30' r='2.5'/%3E%3Ccircle cx='60' cy='90' r='2.5'/%3E%3Ccircle cx='30' cy='60' r='2.5'/%3E%3Ccircle cx='90' cy='60' r='2.5'/%3E%3Ccircle cx='81' cy='39' r='2'/%3E%3Ccircle cx='39' cy='39' r='2'/%3E%3Ccircle cx='81' cy='81' r='2'/%3E%3Ccircle cx='39' cy='81' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3, .logo {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+a { color: var(--accent-dark); }
+
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 20px 60px;
+  flex: 1;
+}
+
+/* ---------- 2. Кружевная кайма (фестоны с дырочками) ---------- */
+.lace-edge {
+  height: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='26' viewBox='0 0 40 26'%3E%3Cpath d='M0 0H40V8A20 17 0 0 1 0 8Z' fill='%23d9c2a7'/%3E%3Cpath d='M4 9A16 13 0 0 0 36 9' fill='none' stroke='%23f4ebe0' stroke-width='1.2' stroke-dasharray='1.5 2.5'/%3E%3Ccircle cx='20' cy='15' r='3' fill='%23f4ebe0'/%3E%3Ccircle cx='11' cy='12' r='1.8' fill='%23f4ebe0'/%3E%3Ccircle cx='29' cy='12' r='1.8' fill='%23f4ebe0'/%3E%3Ccircle cx='20' cy='5' r='1.5' fill='%23f4ebe0'/%3E%3Ccircle cx='0' cy='4' r='1.5' fill='%23f4ebe0'/%3E%3Ccircle cx='40' cy='4' r='1.5' fill='%23f4ebe0'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+}
+.lace-edge.flip { transform: scaleY(-1); } /* для подвала — зеркально */
+
+/* Рамка «кружевная строчка» у панелей и окон */
+.lace-frame {
+  background: var(--cream);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  position: relative;
+  border: 2px solid var(--lace);
+  outline: 1.5px dashed var(--lace-dark);  /* пунктир — как строчка нитки */
+  outline-offset: -9px;
+}
+/* Кружевные «уголки» сверху панели */
+.lace-frame::before {
+  content: "";
+  position: absolute;
+  left: 30px; right: 30px; top: -2px;
+  height: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14' viewBox='0 0 24 14'%3E%3Cpath d='M0 0H24V3A12 10 0 0 1 0 3Z' fill='%23d9c2a7'/%3E%3Ccircle cx='12' cy='6' r='1.8' fill='%23fbf7f1'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center top;
+  pointer-events: none;
+}
+
+.lace-divider {
+  height: 14px;
+  margin: 18px 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Ccircle cx='14' cy='7' r='5' fill='none' stroke='%23bc9c7d' stroke-width='1.2'/%3E%3Ccircle cx='14' cy='7' r='1.6' fill='%23bc9c7d'/%3E%3Cpath d='M0 7H8M20 7H28' stroke='%23d9c2a7' stroke-width='1.2' stroke-dasharray='1 2'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+/* ---------- 3. Шапка и подвал ---------- */
+.site-header { background: var(--lace); position: sticky; top: 0; z-index: 10; }
+.site-header .lace-edge { position: absolute; left: 0; right: 0; top: 100%; }
+
+.header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 14px 20px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.logo { font-size: 30px; text-decoration: none; color: #6e4c34; }
+
+nav a {
+  margin-left: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+  color: #6e4c34;
+  transition: background .2s;
+}
+nav a:hover { background: rgba(255,255,255,.35); }
+nav a.active { background: var(--cream); }
+
+.site-footer { text-align: center; color: var(--text-soft); font-size: 14px; }
+.site-footer p { background: var(--lace); margin: 0; padding: 14px 20px 22px; color: #6e4c34; }
+
+/* ---------- 4. Панель поиска ---------- */
+.search-panel, .form-panel { padding: 40px 36px 32px; margin-top: 20px; text-align: center; }
+.form-panel { text-align: left; }
+.search-panel h1, .form-panel h1 { font-size: 44px; margin: 0 0 6px; }
+.hint { color: var(--text-soft); margin: 0 0 22px; }
+
+.input-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  background: #fff;
+  border: 2px solid var(--lace);
+  border-radius: 999px;
+}
+.input-box:focus-within { border-color: var(--lace-dark); }
+.input-box input {
+  flex: 1;
+  min-width: 180px;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 17px;
+  padding: 6px;
+  background: transparent;
+  color: var(--text);
+}
+
+.chips { display: contents; } /* «таблетки» встают в ту же строку, что и поле */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--lace);
+  color: #5e4130;
+  padding: 5px 6px 5px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.chip button {
+  border: none;
+  background: rgba(255,255,255,.5);
+  color: #5e4130;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.quick { margin: 18px auto 0; max-width: 760px; color: var(--text-soft); font-size: 14px; }
+.quick-chip {
+  font: inherit;
+  margin: 4px 2px;
+  padding: 5px 12px;
+  background: transparent;
+  border: 1.5px dashed var(--lace-dark);
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+}
+.quick-chip:hover { background: var(--beige); }
+
+.buttons { margin-top: 24px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.form-panel .buttons { justify-content: flex-start; }
+
+.btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 17px;
+  padding: 12px 30px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--accent-dark);
+  transition: transform .1s, box-shadow .1s;
+}
+.btn:hover { background: var(--accent-dark); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark); }
+.btn-ghost { background: transparent; color: var(--accent-dark); box-shadow: inset 0 0 0 2px var(--lace-dark); }
+.btn-ghost:hover { background: var(--beige); }
+
+.status { text-align: center; color: var(--text-soft); margin: 28px 0 18px; font-style: italic; }
+
+/* ---------- 5. Сетка карточек рецептов ---------- */
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); /* сколько влезет колонок */
+  gap: 22px;
+}
+
+.recipe-card {
+  background: var(--cream);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  border: 2px solid var(--lace);
+  transition: transform .2s, box-shadow .2s;
+  display: flex;
+  flex-direction: column;
+  animation: appear .4s ease both;
+}
+.recipe-card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(140,105,75,.2); }
+
+@keyframes appear { from { opacity: 0; transform: translateY(12px); } }
+
+.card-picture {
+  height: 170px;
+  background: var(--beige);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+}
+/* маленькая кружевная кайма под картинкой */
+.card-picture::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -1px;
+  height: 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M0 10V6A8 6 0 0 1 16 6V10Z' fill='%23fbf7f1'/%3E%3Ccircle cx='8' cy='6' r='1.3' fill='%23d9c2a7'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+}
+.card-picture img { width: 100%; height: 100%; object-fit: cover; }
+.card-emoji { font-size: 72px; }
+
+.card-body { padding: 14px 18px 18px; }
+.card-body h3 { font-size: 23px; margin: 8px 0 6px; line-height: 1.15; }
+.time, .subtitle { margin: 2px 0; font-size: 14px; color: var(--text-soft); }
+
+.source-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--beige);
+  color: var(--text-soft);
+}
+.source-gen  { background: #f3e1d3; color: #9a5f3c; }
+.source-mine { background: #f3dcdc; color: #9b5257; }
+.source-web  { background: #e5e3d3; color: #6d6a45; }
+
+.match-bar { height: 7px; background: var(--beige); border-radius: 9px; margin-top: 10px; overflow: hidden; }
+.match-bar span { display: block; height: 100%; background: var(--accent); border-radius: 9px; }
+.match-text { font-size: 13px; margin: 4px 0 0; }
+.missing { font-size: 13px; color: #a2634b; margin: 4px 0 0; }
+.all-good { font-size: 13px; color: #6f8a4a; font-weight: 700; margin: 4px 0 0; }
+
+#sentinel { height: 1px; }
+.loader { text-align: center; margin: 24px; color: var(--text-soft); font-style: italic; }
+
+/* ---------- 6. Окно с рецептом ---------- */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(80, 58, 42, 0.45);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 16px;
+  overflow-y: auto;
+  z-index: 100;
+}
+.modal.open { display: flex; }
+.modal-box { width: 100%; max-width: 680px; padding: 36px 40px; animation: appear .3s ease; }
+.modal-close {
+  position: absolute; top: 14px; right: 18px;
+  border: none; background: var(--beige);
+  width: 38px; height: 38px; border-radius: 50%;
+  font-size: 24px; color: var(--accent-dark); cursor: pointer;
+}
+.modal-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; }
+.modal-emoji { font-size: 80px; text-align: center; }
+.modal-content h2 { font-size: 38px; margin: 10px 0 4px; }
+.modal-content h3 { font-size: 26px; margin: 16px 0 8px; }
+.note { background: var(--beige); padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+.ingredients-list { columns: 2; padding-left: 20px; }
+.ingredients-list li { margin-bottom: 4px; break-inside: avoid; }
+.ingredients-list li::marker { content: "❀ "; color: var(--lace-dark); }
+.steps-list li { margin-bottom: 10px; line-height: 1.5; }
+.steps-list li::marker { color: var(--accent); font-weight: 700; }
+.btn-link { font-weight: 700; }
+
+/* ---------- 7. Форма «Мои рецепты» ---------- */
+form label { display: block; font-weight: 700; margin-bottom: 16px; }
+form small { font-weight: 400; color: var(--text-soft); }
+form input[type=text], form input[type=number], form select, form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 14px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: #fff;
+  border: 2px solid var(--lace);
+  border-radius: 12px;
+  outline: none;
+}
+form input:focus, form textarea:focus, form select:focus { border-color: var(--lace-dark); }
+form textarea { resize: vertical; line-height: 1.5; }
+.form-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.form-row label { flex: 0 0 130px; }
+.form-row label.grow { flex: 1 1 260px; }
+.photo-label input { margin-top: 8px; font: inherit; }
+.photo-preview img { max-width: 220px; border-radius: 12px; border: 2px solid var(--lace); margin-bottom: 10px; }
+
+.section-title { font-size: 36px; text-align: center; margin: 44px 0 0; }
+
+.my-card-wrap { display: flex; flex-direction: column; gap: 8px; }
+.card-actions { display: flex; gap: 8px; }
+.btn-small {
+  flex: 1;
+  font: inherit; font-size: 14px; font-weight: 600;
+  padding: 7px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--lace-dark);
+  background: var(--cream);
+  color: var(--text);
+  cursor: pointer;
+}
+.btn-small:hover { background: var(--lace); }
+.btn-small.danger:hover { background: #ecc9c0; }
+
+/* ---------- 8. Телефоны (экран уже 600px) ---------- */
+@media (max-width: 600px) {
+  .logo { font-size: 24px; }
+  nav a { padding: 6px 10px; font-size: 14px; margin-left: 0; }
+  .search-panel, .form-panel { padding: 32px 18px 24px; }
+  .search-panel h1, .form-panel h1 { font-size: 32px; }
+  .input-box { border-radius: 18px; }
+  .modal-box { padding: 30px 20px; }
+  .ingredients-list { columns: 1; }
+}
