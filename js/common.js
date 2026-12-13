@@ -166,7 +166,7 @@ function openRecipeModal(recipe) {
   }).join("");
 
   content.innerHTML = `
-    <img class="modal-pic" src="${escapeHtml(recipe.poster || recipeImage(recipe))}" alt="">
+    <img class="modal-pic" referrerpolicy="no-referrer" src="${escapeHtml(recipe.poster || recipeImage(recipe))}" alt="">
     <span class="source-tag source-${recipe.source}">${SOURCE_LABELS[recipe.source] || ""}</span>
     <h2>${escapeHtml(recipe.title)}</h2>
     <div class="badges">${recipeBadges(recipe)}</div>
