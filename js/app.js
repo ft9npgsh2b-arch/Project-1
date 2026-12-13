@@ -213,7 +213,7 @@ async function openRecipe(recipe) {
       const data = await res.json();
       Object.assign(recipe, mealToRecipe(data.meals[0]));
     } catch (e) {
-      alert("Не удалось загрузить рецепт. Проверь интернет.");
+      statusText.textContent = "Не удалось загрузить рецепт. Проверь интернет.";
       return;
     }
   }

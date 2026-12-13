@@ -63,7 +63,7 @@ form.addEventListener("submit", e => {
   try {
     saveMyRecipes(list);
   } catch (err) {
-    alert("Не хватает места в памяти браузера. Попробуй фото поменьше.");
+    formTitle.textContent = "Не хватает памяти — попробуй фото поменьше";
     return;
   }
   resetForm();
@@ -97,8 +97,14 @@ function startEdit(recipe) {
   form.scrollIntoView({ behavior: "smooth" });
 }
 
-function deleteRecipe(recipe) {
-  if (!confirm(`Удалить рецепт «${recipe.title}»?`)) return;
+// Удаление в два нажатия: первое — спрашивает, второе — удаляет
+function deleteRecipe(recipe, btn) {
+  if (!btn.dataset.sure) {
+    btn.dataset.sure = "1";
+    btn.textContent = "Точно удалить?";
+    setTimeout(() => { delete btn.dataset.sure; btn.textContent = "🗑 Удалить"; }, 3000);
+    return;
+  }
   saveMyRecipes(loadMyRecipes().filter(r => r.id !== recipe.id));
   renderList();
 }
@@ -119,7 +125,7 @@ function renderList() {
     actions.innerHTML = `<button class="btn-small">✏️ Изменить</button>
                          <button class="btn-small danger">🗑 Удалить</button>`;
     actions.children[0].onclick = () => startEdit(r);
-    actions.children[1].onclick = () => deleteRecipe(r);
+    actions.children[1].onclick = e => deleteRecipe(r, e.currentTarget);
     wrap.appendChild(actions);
 
     listBox.appendChild(wrap);
