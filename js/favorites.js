@@ -32,3 +32,6 @@ document.getElementById("recipe-modal").addEventListener("click", () => setTimeo
 document.addEventListener("keydown", e => { if (e.key === "Escape") renderFavorites(); });
 
 renderFavorites();
+
+// Закрыли рецепт жестом «назад» — тоже обновляем список
+window.addEventListener("popstate", () => setTimeout(renderFavorites, 50));

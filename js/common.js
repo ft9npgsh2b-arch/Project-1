@@ -248,15 +248,44 @@ function openRecipeModal(recipe) {
       : 'Эти продукты уже есть в <a href="shopping.html">списке</a>';
   };
 
+  // Кнопка внизу рецепта — вернуться к списку
+  const back = document.createElement("button");
+  back.className = "btn btn-ghost modal-back";
+  back.textContent = "← Вернуться к рецептам";
+  back.onclick = closeRecipeModal;
+  content.appendChild(back);
+
+  // Запоминаем «шаг» в истории браузера: жест «назад» на телефоне закроет рецепт,
+  // а не уведёт с сайта
+  if (!modal.classList.contains("open")) history.pushState({ layer: "recipe" }, "");
   modal.classList.add("open");
   modal.scrollTop = 0;
   document.body.style.overflow = "hidden"; // запрещаем прокрутку фона
 }
 
-function closeRecipeModal() {
+// Убрать окно рецепта с экрана (без работы с историей)
+function hideRecipeModal() {
   document.getElementById("recipe-modal").classList.remove("open");
   document.body.style.overflow = "";
 }
+
+// Закрыть рецепт: если мы добавляли «шаг» в историю — возвращаемся назад,
+// тогда сработает обработчик popstate ниже и спрячет окно
+function closeRecipeModal() {
+  if (history.state && history.state.layer === "recipe") history.back();
+  else hideRecipeModal();
+}
+
+// Кнопка или жест «назад»: закрываем верхний слой (режим «Приготовить» или рецепт)
+window.addEventListener("popstate", () => {
+  const cookBox = document.getElementById("cook-mode");
+  if (cookBox && cookBox.classList.contains("open") && !(history.state && history.state.layer === "cook")) {
+    hideCookMode();
+    return;
+  }
+  const modal = document.getElementById("recipe-modal");
+  if (modal && modal.classList.contains("open") && !(history.state && history.state.layer === "recipe")) hideRecipeModal();
+});
 
 // ---------- 7. Анимация фона: кружевные розетки, специи и искорки муки ----------
 // Кружевные салфетки-розетки медленно кружатся и падают, вместе с ними —
@@ -321,30 +350,48 @@ function startFloaters() {
   document.body.prepend(layer);
 }
 
-// ---------- 8. Переход между вкладками: перелистывание страницы книги ----------
-// Уход: поверх страницы выезжает лист бумаги и накрывает её, затем открывается новая.
-// Приход: в <head> каждой страницы маленький скрипт ставит класс page-enter ещё до
-// отрисовки — лист уже лежит на экране и плавно уезжает влево.
+// ---------- 8. Переход между вкладками: перелистывание страницы книги (1,5 с) ----------
+// 1) Посреди экрана раскрывается книга: слева — название текущей вкладки.
+// 2) Правый лист поднимается и переворачивается через корешок; на его обороте —
+//    название новой вкладки (0,8 с).
+// 3) Открывается новая страница, а книга приближается и растворяется (0,45 с).
+const PAGE_TITLES = {
+  "index.html": "Поиск рецептов", "": "Поиск рецептов", "favorites.html": "Любимые рецепты",
+  "shopping.html": "Список покупок", "my-recipes.html": "Мои рецепты"
+};
+const pageName = href => (href.split("#")[0].split("/").pop() || "index.html");
+
 function setupPageTurn() {
   const html = document.documentElement;
-  if (html.classList.contains("page-enter")) {
-    setTimeout(() => html.classList.remove("page-enter"), 800);
-  }
+  if (html.classList.contains("page-enter")) setTimeout(() => html.classList.remove("page-enter"), 700);
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
   document.addEventListener("click", e => {
     const a = e.target.closest("a[href$='.html']");
     if (!a || a.target === "_blank" || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    if (a.getAttribute("href") === location.pathname.split("/").pop()) return;   // та же страница
-    if (document.querySelector(".page-sheet")) return;                          // уже листаем
-    const sheet = document.createElement("div");
-    sheet.className = "page-sheet";
-    document.body.appendChild(sheet);
-    try { sessionStorage.setItem("pageTurn", "1"); } catch (err) { /* без памяти — просто без анимации прихода */ }
-    sheet.addEventListener("animationend", () => (location.href = a.href), { once: true });
+    const from = pageName(location.pathname), to = pageName(a.getAttribute("href"));
+    if (from === to || document.querySelector(".book-flip")) return;
+    const oldTitle = PAGE_TITLES[from] || "Кружевная кухня", newTitle = PAGE_TITLES[to] || "Кружевная кухня";
+
+    const flip = document.createElement("div");
+    flip.className = "book-flip";
+    flip.innerHTML = `
+      <div class="book">
+        <div class="book-page left title-page"><span>${oldTitle}</span></div>
+        <div class="book-page right text-page"></div>
+        <div class="leaf">
+          <div class="leaf-face front text-page alt"></div>
+          <div class="leaf-face back title-page"><span>${newTitle}</span></div>
+        </div>
+        <div class="spine"></div>
+      </div>`;
+    document.body.appendChild(flip);
+    try { sessionStorage.setItem("pageTurn", newTitle); } catch (err) { /* без памяти — без анимации прихода */ }
+    flip.querySelector(".leaf").addEventListener("animationend", () => (location.href = a.href), { once: true });
   });
-  // Возврат кнопкой «Назад»: браузер может показать страницу из памяти — убираем лист
-  window.addEventListener("pageshow", () => document.querySelectorAll(".page-sheet").forEach(x => x.remove()));
+  // Возврат кнопкой «Назад»: браузер может показать страницу из памяти — убираем книгу
+  window.addEventListener("pageshow", () => document.querySelectorAll(".book-flip").forEach(x => x.remove()));
 }
 
 // Когда страница загрузилась — подключаем закрытие окна

@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Перелистывание: если пришли с другой вкладки — лист бумаги лежит на экране с первого кадра
-    try { if (sessionStorage.getItem("pageTurn")) { sessionStorage.removeItem("pageTurn"); document.documentElement.classList.add("page-enter"); } } catch (e) {}
+    try { var t = sessionStorage.getItem("pageTurn"); if (t) { sessionStorage.removeItem("pageTurn"); document.documentElement.setAttribute("data-turn", t); document.documentElement.classList.add("page-enter"); } } catch (e) {}
   </script>
 </head>
 <body>
@@ -52,7 +52,7 @@
 
   <div id="recipe-modal" class="modal">
     <div class="modal-box lace-frame">
-      <button class="modal-close" aria-label="Закрыть">×</button>
+      <button class="modal-close" aria-label="Назад к рецептам">← Назад</button>
       <div class="modal-content"></div>
     </div>
   </div>

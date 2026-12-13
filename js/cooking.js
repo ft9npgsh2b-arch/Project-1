@@ -41,30 +41,41 @@ function scaleIngredients(ingredients, factor) {
   });
 }
 
-// ---------- 2. Поиск времени в шаге: «варить 20 минут» → таймер на 20 минут ----------
+// ---------- 2. Поиск времени в шаге: «варить 1 час 20 минут» → таймер на 1:20:00 ----------
+// Сначала находим все «число + единица» (часы, минуты, секунды), затем склеиваем
+// соседние: «1 час 20 минут 30 секунд» — это один таймер, а не три.
 function findTimers(step) {
-  const found = [];
-  const re = /(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*(час|ч(?![а-я])|мин|сек)/gi;
+  const tokens = [];
+  const re = /(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*(час|ч(?![а-я])|мин|сек|с(?![а-я]))/gi;
   let m;
   while ((m = re.exec(step))) {
     const value = parseFloat((m[2] || m[1]).replace(",", "."));     // «20–25 минут» → берём 25
-    const unit = m[3].toLowerCase();
-    const seconds = unit.startsWith("ч") ? value * 3600 : unit.startsWith("сек") ? value : value * 60;
-    if (seconds >= 10 && seconds <= 12 * 3600) found.push(seconds);
+    const u = m[3].toLowerCase();
+    const unit = u.startsWith("ч") ? 3600 : u.startsWith("м") ? 60 : 1;
+    tokens.push({ seconds: value * unit, unit, start: m.index, end: re.lastIndex });
   }
+  // Склеиваем: часы → минуты → секунды, если между ними только пробел, «и» или запятая
+  const merged = [];
+  tokens.forEach(t => {
+    const prev = merged[merged.length - 1];
+    const gap = prev ? step.slice(prev.end, t.start) : "";
+    if (prev && t.unit < prev.unit && /^[\sа-я]{0,12}$/i.test(gap) && /^\s*(и\s*|,\s*)?(?:[а-я]*\s*)?$/i.test(gap)) {
+      prev.seconds += t.seconds; prev.end = t.end; prev.unit = t.unit;
+    } else merged.push({ ...t });
+  });
+  const found = merged.map(t => Math.round(t.seconds));
   // Время словами: «полчаса», «пару минут», «минуту», «час»
-  // (?<!…) — «перед словом не должно быть числа», чтобы «2 часа» не дало ещё и «час»
-  const words = [[/полчаса/i, 1800], [/пару минут|пару-тройку минут/i, 120], [/(?<![\d.,]\s?|[а-я])(одну )?минуту/i, 60],
-                 [/(?<![\d.,]\s?|[а-я]|пол)(одного )?часа?(?![а-я])/i, 3600]];
-  words.forEach(([w, sec]) => { if (w.test(step)) found.push(sec); });
-  return [...new Set(found)].slice(0, 3).map(seconds => ({ seconds, label: formatDuration(seconds) }));
+  const words = [[/полтора часа/i, 5400], [/полчаса/i, 1800], [/пару минут|пару-тройку минут/i, 120],
+                 [/(?<![\d.,]\s?|[а-я])(одну )?минуту/i, 60], [/(?<![\d.,]\s?|[а-я]|пол|полтора )(одного )?часа?(?![а-я])/i, 3600]];
+  if (!found.length) words.forEach(([w, sec]) => { if (w.test(step)) found.push(sec); });
+  return [...new Set(found)].filter(sec => sec >= 5 && sec <= 72 * 3600).slice(0, 3)
+    .map(seconds => ({ seconds, label: formatDuration(seconds) }));
 }
 
 // 5400 → «1 ч 30 мин», 1500 → «25 мин», 45 → «45 сек»
 function formatDuration(sec) {
-  const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60);
-  if (sec < 60) return Math.round(sec) + " сек";
-  return [h ? h + " ч" : "", m ? m + " мин" : ""].filter(Boolean).join(" ");
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), sc = Math.round(sec % 60);
+  return [h ? h + " ч" : "", m ? m + " мин" : "", sc ? sc + " сек" : ""].filter(Boolean).join(" ") || "0 сек";
 }
 
 const formatClock = sec => {
@@ -164,7 +175,10 @@ function startTimer(seconds, title, restored = null) {
       <b class="timer-left">${formatClock(seconds)}</b>
       <div class="timer-bar"><span></span></div>
     </div>
-    <div class="timer-buttons"><button class="timer-pause">Пауза</button><button class="timer-stop" aria-label="Убрать таймер">×</button></div>`;
+    <div class="timer-buttons">
+      <div class="timer-adjust"><button class="timer-minus" aria-label="Убавить минуту">−1</button><button class="timer-plus" aria-label="Добавить минуту">+1</button></div>
+      <button class="timer-pause">Пауза</button><button class="timer-stop" aria-label="Убрать таймер">×</button>
+    </div>`;
   t.el = el;
   el.querySelector(".timer-pause").onclick = () => {
     if (t.done) { removeTimer(t); return; }
@@ -176,6 +190,16 @@ function startTimer(seconds, title, restored = null) {
     saveTimers();
   };
   el.querySelector(".timer-stop").onclick = () => removeTimer(t);
+  // ±1 минута: если таймер уже звенел, «+1» запускает его снова
+  const adjust = delta => {
+    if (t.done) { t.done = false; t.end = Date.now(); el.classList.remove("ringing"); el.classList.add("running");
+      el.querySelector(".timer-pause").textContent = "Пауза"; clearInterval(t.ringLoop); if (delta < 0) return; }
+    if (t.paused) t.left = Math.max(1, t.left + delta); else t.end = Math.max(Date.now() + 1000, t.end + delta * 1000);
+    t.total = Math.max(t.total, t.paused ? t.left : (t.end - Date.now()) / 1000);
+    t.lastTick = null; tickTimers(); saveTimers();
+  };
+  el.querySelector(".timer-plus").onclick = () => adjust(60);
+  el.querySelector(".timer-minus").onclick = () => adjust(-60);
   timerDock().prepend(el);
   setTimeout(() => el.classList.remove("start"), 700);
   timers.push(t);
@@ -249,6 +273,48 @@ function showAlarm(title) {
   setTimeout(close, 3200);
 }
 
+// Окно «Свой таймер»: часы, минуты, секунды — с точностью до секунды
+function openTimerPicker(title, preset = 600) {
+  document.querySelector(".timer-picker")?.remove();
+  const box = document.createElement("div");
+  box.className = "timer-picker";
+  const h = Math.floor(preset / 3600), m = Math.floor(preset % 3600 / 60), sc = preset % 60;
+  const wheel = (name, value, max) => `
+    <label class="wheel"><button type="button" data-step="1" aria-label="Больше">+</button>
+      <input type="number" inputmode="numeric" name="${name}" min="0" max="${max}" value="${value}">
+      <span>${{ h: "часы", m: "минуты", s: "секунды" }[name]}</span>
+      <button type="button" data-step="-1" aria-label="Меньше">−</button></label>`;
+  box.innerHTML = `<form class="picker-card lace-frame">
+      <h3>Свой таймер</h3>
+      <div class="wheels">${wheel("h", h, 72)}<b>:</b>${wheel("m", m, 59)}<b>:</b>${wheel("s", sc, 59)}</div>
+      <div class="picker-presets">${[[60, "1 мин"], [300, "5 мин"], [900, "15 мин"], [1800, "30 мин"], [3600, "1 час"], [7200, "2 часа"]]
+        .map(([v, t]) => `<button type="button" data-set="${v}">${t}</button>`).join("")}</div>
+      <div class="picker-actions"><button type="button" class="btn btn-ghost picker-cancel">Отмена</button><button class="btn">Запустить</button></div>
+    </form>`;
+  document.body.appendChild(box);
+  const form = box.querySelector("form");
+  const field = n => form.elements[n];
+  form.addEventListener("click", e => {
+    const b = e.target.closest("button[data-step]");
+    if (b) {
+      const input = b.parentElement.querySelector("input");
+      const max = +input.max + 1;
+      input.value = ((+input.value || 0) + +b.dataset.step + max) % max;   // по кругу: 59 → 0
+    }
+    const p = e.target.closest("button[data-set]");
+    if (p) { const v = +p.dataset.set; field("h").value = Math.floor(v / 3600); field("m").value = Math.floor(v % 3600 / 60); field("s").value = 0; }
+  });
+  box.querySelector(".picker-cancel").onclick = () => box.remove();
+  box.addEventListener("click", e => { if (e.target === box) box.remove(); });
+  form.onsubmit = e => {
+    e.preventDefault();
+    const total = (+field("h").value || 0) * 3600 + (+field("m").value || 0) * 60 + (+field("s").value || 0);
+    if (total < 1) return;
+    startTimer(total, title);
+    box.remove();
+  };
+}
+
 // ---------- 5. Режим «Приготовить»: шаги по одному крупно ----------
 let cook = null;            // { recipe, ingredients, step }
 let wakeLock = null;
@@ -267,6 +333,7 @@ function openCookMode(recipe, ingredients) {
         <p class="cook-title"></p>
       </div>
       <div class="cook-progress"><span class="cook-progress-fill"></span><b class="cook-percent"></b></div>
+      <button class="cook-total" hidden></button>
       <details class="cook-ingr"><summary>Ингредиенты</summary><ul></ul></details>
       <div class="cook-stage">
         <div class="cook-card lace-frame">
@@ -308,9 +375,17 @@ function openCookMode(recipe, ingredients) {
     });
   }
   box.querySelector(".cook-title").textContent = recipe.title;
+  // Если известно общее время блюда — предлагаем таймер на всё приготовление
+  const total = box.querySelector(".cook-total");
+  total.hidden = !recipe.time;
+  if (recipe.time) {
+    total.innerHTML = `${icon("hour", 22)} Таймер на всё блюдо: ${formatDuration(recipe.time * 60)}`;
+    total.onclick = () => startTimer(recipe.time * 60, "Всё блюдо · " + recipe.title);
+  }
   box.querySelector(".cook-ingr ul").innerHTML = ingredients.map(i => `<li>${escapeHtml(i)}</li>`).join("");
   box.querySelector(".cook-finish").hidden = true;
   box.classList.remove("finished");
+  if (!box.classList.contains("open")) history.pushState({ layer: "cook" }, "");
   box.classList.add("open");
   document.body.style.overflow = "hidden";
   renderStep();
@@ -319,6 +394,11 @@ function openCookMode(recipe, ingredients) {
 }
 
 function closeCookMode() {
+  if (history.state && history.state.layer === "cook") history.back();   // popstate спрячет режим
+  else hideCookMode();
+}
+
+function hideCookMode() {
   document.getElementById("cook-mode").classList.remove("open");
   if (!document.getElementById("recipe-modal")?.classList.contains("open")) document.body.style.overflow = "";
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
@@ -362,7 +442,9 @@ function renderStep(delta = 0) {
     .map((w, i) => `<span style="animation-delay:${Math.min(i * 25, 700)}ms">${escapeHtml(w)}</span>`).join(" ");
 
   box.querySelector(".cook-timer-buttons").innerHTML = findTimers(text).map(t =>
-    `<button class="timer-start" data-sec="${t.seconds}">${clockSvg()}<span>Включить таймер<b>${escapeHtml(t.label)}</b></span></button>`).join("");
+    `<button class="timer-start" data-sec="${t.seconds}">${clockSvg()}<span>Включить таймер<b>${escapeHtml(t.label)}</b></span></button>`).join("") +
+    `<button class="timer-custom">Свой таймер…</button>`;
+  box.querySelector(".timer-custom").onclick = () => openTimerPicker(`Шаг ${cook.step + 1} · ${cook.recipe.title}`);
   box.querySelectorAll(".timer-start").forEach(b => (b.onclick = () => {
     startTimer(+b.dataset.sec, `Шаг ${cook.step + 1} · ${cook.recipe.title}`);
     b.classList.add("launched");
