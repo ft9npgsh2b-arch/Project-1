@@ -166,9 +166,12 @@ function openRecipeModal(recipe) {
   const currentIngredients = () => scaleIngredients(recipe.ingredients, servings / baseServings);
 
   // Ингредиент вида "мука — 2 стакана": название обычным текстом, количество — серым
+  // У продуктов, которые можно заменить, — кнопка «замена» с подсказкой
   const ingredientsHtml = () => currentIngredients().map(i => {
     const [name, amount] = String(i).split(" — ");
-    return `<li>${escapeHtml(name)}${amount ? ` <span>— ${escapeHtml(amount)}</span>` : ""}</li>`;
+    const swap = typeof findSubstitute === "function" ? findSubstitute(name) : null;
+    return `<li>${escapeHtml(name)}${amount ? ` <span>— ${escapeHtml(amount)}</span>` : ""}` +
+      (swap ? ` <button class="swap-btn" type="button" aria-expanded="false">замена</button><small class="swap-tip" hidden>Нет под рукой? Можно: ${escapeHtml(swap)}</small>` : "") + `</li>`;
   }).join("");
 
   content.innerHTML = `
@@ -183,6 +186,7 @@ function openRecipeModal(recipe) {
     <div class="modal-actions">
       <button class="btn btn-ghost" id="fav-btn"></button>
       <button class="btn btn-ghost" id="shop-btn">Создать список покупок</button>
+      <button class="btn btn-ghost" id="share-btn">Поделиться рецептом</button>
     </div>
     <p class="action-msg" id="action-msg"></p>
     <div class="lace-divider"></div>
@@ -236,6 +240,18 @@ function openRecipeModal(recipe) {
   content.querySelector(".srv-minus").onclick = () => { if (servings > 1) { servings--; paintServings(); } };
   content.querySelector(".srv-plus").onclick = () => { if (servings < 40) { servings++; paintServings(); } };
   paintServings();
+
+  // Кнопка «замена» открывает подсказку под продуктом
+  content.querySelector(".ingredients-list").addEventListener("click", e => {
+    const b = e.target.closest(".swap-btn");
+    if (!b) return;
+    const tip = b.nextElementSibling;
+    tip.hidden = !tip.hidden;
+    b.setAttribute("aria-expanded", !tip.hidden);
+  });
+
+  // Поделиться: открытка с рецептом + ссылка
+  content.querySelector("#share-btn").onclick = () => shareRecipe(recipe, currentIngredients(), msg);
 
   // Режим «Готовлю»
   content.querySelector("#cook-btn").onclick = () => openCookMode(recipe, currentIngredients());
@@ -394,10 +410,43 @@ function setupPageTurn() {
   window.addEventListener("pageshow", () => document.querySelectorAll(".book-flip").forEach(x => x.remove()));
 }
 
+// ---------- 9. Переключатель темы: солнце ↔ луна ----------
+// Выбор запоминается; в <head> каждой страницы тема ставится ещё до отрисовки.
+function setupThemeToggle() {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  const btn = document.createElement("button");
+  btn.className = "theme-toggle";
+  btn.innerHTML = `<span class="knob">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>
+    </span>`;
+  const paint = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    btn.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+    btn.setAttribute("aria-pressed", dark);
+  };
+  btn.onclick = () => {
+    const html = document.documentElement;
+    html.classList.add("theme-anim");                         // плавная смена цветов
+    html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("kruzhevnaya-kuhnya-theme", html.dataset.theme); } catch (e) { /* без памяти */ }
+    paint();
+    setTimeout(() => html.classList.remove("theme-anim"), 600);
+  };
+  paint();
+  (header.querySelector(".header-inner") || header).appendChild(btn);
+}
+
 // Когда страница загрузилась — подключаем закрытие окна
 document.addEventListener("DOMContentLoaded", () => {
   startFloaters();
   setupPageTurn();
+  setupThemeToggle();
+  // Сайт как приложение: регистрируем сервис-воркер (работает только по https)
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* не получилось — сайт работает и так */ });
+  }
   const modal = document.getElementById("recipe-modal");
   if (!modal) return;
   modal.addEventListener("click", e => {

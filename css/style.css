@@ -14,6 +14,10 @@
   --accent-dark: #8a6246;
   --text:        #5b4637;
   --text-soft:   #8c7462;
+  --paper:       #fff;     /* поля ввода, плитки */
+  --glass:       rgba(251, 247, 241, .96);
+  --heading:     #6e4c34;  /* логотип, вкладки */
+  --btn-dark:    #8a6246;  /* кнопка при наведении */
   --radius:      18px;
   --shadow:      0 6px 20px rgba(140, 105, 75, 0.12);
 }
@@ -124,7 +128,7 @@ body::after  { right: 0; transform: scaleX(-1); }
   font-style: italic;
   font-weight: 500;
   text-decoration: none;
-  color: #6e4c34;
+  color: var(--heading);
 }
 
 /* Вкладки: тонкий шрифт с засечками, между ними — ромбики,
@@ -168,11 +172,11 @@ nav a::after {               /* кружевной фестон под вкла�
 }
 nav a:hover { color: var(--accent-dark); }
 nav a:hover::after { width: 30%; }
-nav a.active { color: #6e4c34; }
+nav a.active { color: var(--heading); }
 nav a.active::after { width: 70%; }
 
 .site-footer { text-align: center; color: var(--text-soft); font-size: 14px; }
-.site-footer p { background: var(--cream); border-top: 1px solid var(--lace); margin: 0; padding: 18px 20px; color: #6e4c34; }
+.site-footer p { background: var(--cream); border-top: 1px solid var(--lace); margin: 0; padding: 18px 20px; color: var(--heading); }
 
 /* ---------- 4. Панель поиска ---------- */
 .search-panel, .form-panel { padding: 40px 36px 32px; margin-top: 20px; text-align: center; }
@@ -188,7 +192,7 @@ nav a.active::after { width: 70%; }
   max-width: 720px;
   margin: 0 auto;
   padding: 10px 14px;
-  background: #fff;
+  background: var(--paper);
   border: 2px solid var(--lace);
   border-radius: 999px;
 }
@@ -256,7 +260,7 @@ nav a.active::after { width: 70%; }
   box-shadow: 0 4px 0 var(--accent-dark);
   transition: transform .1s, box-shadow .1s;
 }
-.btn:hover { background: var(--accent-dark); }
+.btn:hover { background: var(--btn-dark); }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark); }
 .btn-ghost { background: transparent; color: var(--accent-dark); box-shadow: inset 0 0 0 2px var(--lace-dark); }
 .btn-ghost:hover { background: var(--beige); }
@@ -338,7 +342,7 @@ nav a.active::after { width: 70%; }
   top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
   height: 46px; padding: 0 20px;
   border: 1.5px solid var(--lace-dark); border-radius: 23px;
-  background: rgba(251, 247, 241, .96);
+  background: var(--glass);
   font: inherit; font-size: 17px; font-weight: 700; color: var(--accent-dark);
   box-shadow: 0 6px 18px rgba(60, 40, 20, .25);
   cursor: pointer;
@@ -370,7 +374,7 @@ form input[type=text], form input[type=number], form select, form textarea {
   font: inherit;
   font-weight: 400;
   color: var(--text);
-  background: #fff;
+  background: var(--paper);
   border: 2px solid var(--lace);
   border-radius: 12px;
   outline: none;
@@ -456,7 +460,7 @@ form textarea { resize: vertical; line-height: 1.5; }
   padding: 8px 16px; min-height: 40px;
   border-radius: 999px;
   border: 1.5px solid var(--lace);
-  background: #fff;
+  background: var(--paper);
   color: var(--text);
   cursor: pointer;
 }
@@ -475,7 +479,7 @@ form textarea { resize: vertical; line-height: 1.5; }
   min-width: 92px; min-height: 76px; padding: 8px 10px;
   font: inherit; font-size: 13px; font-weight: 600; line-height: 1.15;
   color: var(--text);
-  background: #fff;
+  background: var(--paper);
   border: 1.5px dashed var(--lace-dark);
   border-radius: 14px;
   cursor: pointer;
@@ -519,7 +523,7 @@ form textarea { resize: vertical; line-height: 1.5; }
 .add-item { display: flex; gap: 10px; margin: 10px 0 20px; }
 .add-item input {
   flex: 1; font: inherit; font-size: 16px; padding: 11px 16px;
-  border: 2px solid var(--lace); border-radius: 999px; background: #fff; color: var(--text); outline: none;
+  border: 2px solid var(--lace); border-radius: 999px; background: var(--paper); color: var(--text); outline: none;
 }
 .add-item input:focus { border-color: var(--lace-dark); }
 .add-item .btn { padding: 10px 22px; font-size: 16px; }
@@ -712,7 +716,7 @@ body { padding-bottom: var(--dock-h, 0px); }   /* место под панель
 .timer {
   pointer-events: auto;
   display: flex; align-items: center; gap: 12px;
-  background: rgba(251, 247, 241, .97); border: 1.5px solid var(--lace); border-radius: 18px; padding: 10px 12px;
+  background: var(--glass); border: 1.5px solid var(--lace); border-radius: 18px; padding: 10px 12px;
   box-shadow: 0 10px 30px rgba(60, 40, 20, .28);
 }
 .timer.start { animation: dropIn .6s cubic-bezier(.2, 1.5, .4, 1); }
@@ -720,7 +724,7 @@ body { padding-bottom: var(--dock-h, 0px); }   /* место под панель
 @keyframes dropIn { from { transform: translateY(120%) scale(.8); opacity: 0; } }
 @keyframes leave { to { transform: translateX(110%); opacity: 0; } }
 .clock { width: 64px; height: 64px; flex: none; overflow: visible; }
-.clock .face { fill: #fff; stroke: var(--lace); stroke-width: 3; }
+.clock .face { fill: var(--paper); stroke: var(--lace); stroke-width: 3; }
 .clock .ring { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
 .clock .ticks line { stroke: var(--lace-dark); stroke-width: 2.4; stroke-linecap: round; }
 .clock .bells path { fill: var(--lace-dark); stroke: var(--lace-dark); stroke-width: 2; stroke-linecap: round; }
@@ -739,7 +743,7 @@ body { padding-bottom: var(--dock-h, 0px); }   /* место под панель
 .timer-buttons { display: flex; gap: 6px; }
 .timer-buttons button {
   min-width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid var(--lace-dark);
-  background: #fff; color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; padding: 0 12px;
+  background: var(--paper); color: var(--accent-dark); font: inherit; font-weight: 700; cursor: pointer; padding: 0 12px;
 }
 
 /* Последние 10 секунд: тряска нарастает, цифры красные и пульсируют */
@@ -915,7 +919,7 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 .timer-custom {
   min-height: 64px; padding: 0 22px; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: 17px; font-weight: 700;
-  color: var(--accent-dark); background: #fff; border: 2px dashed var(--lace-dark);
+  color: var(--accent-dark); background: var(--paper); border: 2px dashed var(--lace-dark);
 }
 .cook-total {
   display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px;
@@ -935,7 +939,7 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 .wheel input {
   width: 78px; height: 62px; text-align: center; font: inherit; font-size: 34px; font-weight: 700;
   font-variant-numeric: tabular-nums; color: var(--accent-dark);
-  border: 2px solid var(--lace); border-radius: 14px; background: #fff; -moz-appearance: textfield;
+  border: 2px solid var(--lace); border-radius: 14px; background: var(--paper); -moz-appearance: textfield;
 }
 .wheel input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .wheel span { font-size: 12px; color: var(--text-soft); font-weight: 600; }
@@ -946,7 +950,7 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 .picker-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0; }
 .picker-presets button {
   min-height: 38px; padding: 0 12px; border-radius: 999px; cursor: pointer;
-  font: inherit; font-size: 14px; border: 1.5px dashed var(--lace-dark); background: #fff; color: var(--text);
+  font: inherit; font-size: 14px; border: 1.5px dashed var(--lace-dark); background: var(--paper); color: var(--text);
 }
 .picker-actions { display: flex; gap: 10px; }
 .picker-actions .btn { flex: 1; }
@@ -1029,3 +1033,116 @@ main, .site-header, .site-footer { position: relative; z-index: 1; }
 }
 .modal-pic-wrap .steam, .daily-pic .steam { transform: scale(1.6); top: 18%; }
 .modal-pic-wrap .modal-pic { margin-bottom: 14px; }
+
+
+/* ---------- 21. Тёмная «вечерняя» тема ----------
+   Включается переключателем «солнце / луна». Меняем значения переменных —
+   и весь сайт перекрашивается: кофейный фон, кремовое кружево. */
+html[data-theme="dark"] {
+  --beige:       #2b211b;
+  --cream:       #3a2d25;
+  --paper:       #45362c;
+  --glass:       rgba(58, 45, 37, .96);
+  --lace:        #6b5442;
+  --lace-dark:   #9c7f63;
+  --accent:      #b5865f;
+  --accent-dark: #e8c7a2;
+  --heading:     #f0d6b6;
+  --btn-dark:    #8f6a4a;
+  --text:        #efe2d1;
+  --text-soft:   #bfa892;
+  --shadow:      0 6px 20px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+html[data-theme="dark"] body { background-image: url("tray-dark.svg"); }
+html[data-theme="dark"] body::before, html[data-theme="dark"] body::after { background-image: url("lace-dark.svg"); }
+html[data-theme="dark"] .lace-frame::before, html[data-theme="dark"] .lace-frame::after { background-image: url("lace-dark.svg"); }
+html[data-theme="dark"] .logo { background-image: url("lace-logo-dark.svg"); }
+html[data-theme="dark"] .source-gen  { background: #5a3f2e; color: #f0c9a8; }
+html[data-theme="dark"] .source-mine { background: #5a3536; color: #f1c3c5; }
+html[data-theme="dark"] .source-web  { background: #464230; color: #e2dcb0; }
+html[data-theme="dark"] .floaters span { opacity: .55; }
+html[data-theme="dark"] .modal { background: rgba(10, 6, 3, .6); }
+html[data-theme="dark"] .recipe-card img, html[data-theme="dark"] .daily-pic img, html[data-theme="dark"] .modal-pic { filter: brightness(.88); }
+html[data-theme="dark"] .missing { color: #e7a089; }
+html[data-theme="dark"] .all-good { color: #a9c97f; }
+
+/* Переключатель темы: солнце ↔ луна */
+.header-inner { position: relative; }
+.theme-toggle {
+  position: absolute; z-index: 20; top: max(10px, env(safe-area-inset-top)); right: 20px;
+  width: 64px; height: 34px; padding: 0; border-radius: 17px; cursor: pointer;
+  border: 1.5px solid var(--lace-dark);
+  background: linear-gradient(90deg, #f7e2b8, #cfe0ee);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .2);
+  transition: background .4s;
+}
+.theme-toggle .knob {
+  position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #fffaf0; box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+  transition: transform .45s cubic-bezier(.4, 1.6, .5, 1), background .4s;
+}
+.theme-toggle svg { width: 18px; height: 18px; transition: opacity .3s, transform .45s; }
+.theme-toggle .moon { position: absolute; opacity: 0; transform: rotate(-90deg) scale(.5); }
+.theme-toggle .sun { color: #e0a32e; }
+html[data-theme="dark"] .theme-toggle { background: linear-gradient(90deg, #2c3550, #1b2133); }
+html[data-theme="dark"] .theme-toggle .knob { transform: translateX(30px); background: #f3e6c4; }
+html[data-theme="dark"] .theme-toggle .sun { opacity: 0; transform: rotate(90deg) scale(.5); }
+html[data-theme="dark"] .theme-toggle .moon { opacity: 1; transform: none; color: #6a6f8c; }
+.theme-toggle::after {                    /* звёздочки на «ночной» дорожке */
+  content: "✦ ·"; position: absolute; left: 9px; top: 7px; font-size: 10px; color: #fff; opacity: 0; transition: opacity .4s;
+}
+html[data-theme="dark"] .theme-toggle::after { opacity: .8; }
+html.theme-anim, html.theme-anim * { transition: background-color .5s, color .5s, border-color .5s !important; }
+@media (max-width: 600px) {
+  .theme-toggle { right: 26px; top: 6px; width: 58px; height: 30px; }
+  .theme-toggle .knob { width: 22px; height: 22px; }
+  html[data-theme="dark"] .theme-toggle .knob { transform: translateX(28px); }
+  .logo { max-width: calc(100% - 50px); }
+}
+
+/* ---------- 22. Подборки по поводам ---------- */
+.collections { margin-top: 28px; }
+.collections-title { font-size: 30px; margin: 0 0 10px; }
+.collections-row {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 4px 2px 12px; scrollbar-width: thin;
+}
+.coll-card {
+  flex: none; width: 150px; scroll-snap-align: start;
+  display: flex; flex-direction: column; padding: 0; overflow: hidden; cursor: pointer;
+  background: var(--cream); border: 2px solid var(--lace); border-radius: 16px;
+  font: inherit; color: var(--text); text-align: left;
+  box-shadow: var(--shadow); transition: transform .2s, border-color .2s;
+}
+.coll-card img { width: 100%; aspect-ratio: 32 / 21; object-fit: cover; display: block; transition: transform .5s; }
+.coll-card span { padding: 8px 10px 10px; font-weight: 700; font-size: 14px; line-height: 1.2; }
+.coll-card:hover { transform: translateY(-3px); }
+.coll-card:hover img { transform: scale(1.08); }
+.coll-card.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.coll-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 23. Замена продуктов и открытка ---------- */
+.swap-btn {
+  margin-left: 4px; padding: 1px 8px; min-height: 24px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 700; color: var(--accent);
+  background: transparent; border: 1px dashed var(--lace-dark); vertical-align: 1px;
+}
+.swap-btn[aria-expanded="true"] { background: var(--accent); color: #fff; border-style: solid; }
+.swap-tip {
+  display: block; margin: 4px 0 6px; padding: 6px 10px; border-radius: 10px;
+  background: var(--beige); color: var(--text); font-size: 13px; line-height: 1.4;
+  animation: appear .3s ease;
+}
+.swap-tip[hidden] { display: none; }
+.ingredients-list li { break-inside: avoid; }
+.postcard-view {
+  position: fixed; inset: 0; z-index: 450; display: grid; place-items: center; padding: 16px;
+  background: rgba(40, 25, 12, .6); animation: appear .25s ease; overflow-y: auto;
+}
+.postcard-card { width: min(440px, 100%); background: var(--cream); border-radius: 18px; padding: 14px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.postcard-card img { width: 100%; border-radius: 10px; display: block; }
+.postcard-card p { font-size: 14px; color: var(--text-soft); margin: 10px 0; }
+.postcard-actions { display: flex; gap: 8px; }
+.postcard-actions .btn { flex: 1; font-size: 15px; padding: 10px 12px; }

@@ -73,15 +73,24 @@ clearAll.onclick = () => {
   renderShopping();
 };
 
-// Скопировать список текстом — удобно отправить в мессенджер
+// Поделиться списком: открывается меню телефона «Поделиться» (мессенджеры, заметки, почта).
+// Если браузер так не умеет — копируем список в буфер обмена.
 document.getElementById("copy-list").onclick = async () => {
-  const text = loadShopping().filter(i => !i.done)
-    .map(i => `- ${i.name}${i.amount ? " — " + i.amount : ""}`).join("\n");
+  const groups = {};
+  loadShopping().filter(i => !i.done).forEach(i => (groups[i.recipe || "Свои продукты"] ||= []).push(i));
+  const text = Object.entries(groups).map(([recipe, items]) =>
+    `${recipe}:\n` + items.map(i => `  • ${i.name}${i.amount ? " — " + i.amount : ""}`).join("\n")).join("\n\n");
+  if (!text) { shopMsg.textContent = "Список пуст — нечем делиться."; return; }
+  const full = "Список покупок\n\n" + text;
+  if (navigator.share) {
+    try { await navigator.share({ title: "Список покупок", text: full }); shopMsg.textContent = ""; return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
   try {
-    await navigator.clipboard.writeText(text || "Список пуст");
-    shopMsg.textContent = "Список скопирован — можно вставить в сообщение.";
+    await navigator.clipboard.writeText(full);
+    shopMsg.textContent = "Список скопирован — вставь его в сообщение.";
   } catch (err) {
-    shopMsg.textContent = "Не получилось скопировать: браузер не разрешил доступ к буферу обмена.";
+    shopMsg.textContent = "Не получилось: браузер не разрешил доступ к буферу обмена.";
   }
 };
 

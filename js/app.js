@@ -13,6 +13,7 @@ let products = [];      // продукты, которые ввёл польз�
 let feed = [];          // найденные рецепты (очередь на показ)
 let shown = 0;          // сколько уже показано
 let category = "all";   // выбранная категория в фильтре
+let collection = null;  // выбранная подборка (романтический ужин, гости...)
 // Выбор в остальных фильтрах: "all" = любой
 const choice = { difficulty: "all", meal: "all", method: "all", time: "all" };
 let searchId = 0;       // номер поиска — чтобы старые ответы не смешались с новыми
@@ -132,7 +133,7 @@ function paintChoices() {
 
 // Сколько фильтров выбрано — показываем в заголовке панели
 function updateFilterCount() {
-  const n = Object.values(choice).filter(v => v !== "all").length + (category !== "all" ? 1 : 0);
+  const n = Object.values(choice).filter(v => v !== "all").length + (category !== "all" ? 1 : 0) + (collection ? 1 : 0);
   document.getElementById("fp-count").textContent = n ? `выбрано: ${n}` : "";
   document.getElementById("fp-reset").hidden = n === 0;
 }
@@ -140,9 +141,31 @@ function updateFilterCount() {
 document.getElementById("fp-reset").addEventListener("click", () => {
   Object.keys(choice).forEach(k => (choice[k] = "all"));
   category = "all";
+  collection = null;
+  collBox.querySelectorAll(".coll-card").forEach(c => c.classList.remove("active"));
   filterBox.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b.dataset.value === "all"));
   paintChoices();
   runSearch();
+});
+
+// Подборки — карточки с картинками; повторное нажатие снимает выбор
+const collBox = document.getElementById("collections");
+collBox.innerHTML = COLLECTIONS.map(c => `
+  <button class="coll-card" data-id="${c.id}" aria-pressed="false">
+    <img src="img/dishes/${c.pic}-${c.fam}-0.jpg" alt="" loading="lazy">
+    <span>${c.title}</span>
+  </button>`).join("");
+collBox.addEventListener("click", e => {
+  const card = e.target.closest(".coll-card");
+  if (!card) return;
+  collection = collection === card.dataset.id ? null : card.dataset.id;
+  collBox.querySelectorAll(".coll-card").forEach(c => {
+    c.classList.toggle("active", c.dataset.id === collection);
+    c.setAttribute("aria-pressed", c.dataset.id === collection);
+  });
+  updateFilterCount();
+  runSearch();
+  if (collection) document.getElementById("status").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 // На широком экране панель сразу открыта, на телефоне — свёрнута
@@ -154,6 +177,7 @@ updateFilterCount();
 // (у своих рецептов категории нет — по категории их не отсеиваем)
 function inCategory(r) {
   if (category !== "all" && r.category && r.category !== category) return false;
+  if (collection && !inCollection(r, collection)) return false;
   const m = classifyRecipe(r);
   if (choice.difficulty !== "all" && m.difficulty !== choice.difficulty) return false;
   if (choice.meal !== "all" && !m.meals.includes(choice.meal)) return false;
@@ -260,6 +284,7 @@ onWebRecipesAdded = fresh => {
   }
   updateStatus();
   if (shown < PAGE_SIZE) showNextPage();
+  openFromLink();
 };
 
 // Совпадают ли два названия продуктов (в любую сторону)
@@ -372,6 +397,25 @@ function renderDaily(recipe, random = false) {
 const dailyPool = INTERNET_RECIPES.filter(r => r.time && r.description && r.category !== "Соусы");
 renderDaily(dailyPool[(todayKey() * 7919) % dailyPool.length]);
 
+// ---------- 7. Открыть рецепт по ссылке «…#recipe-w123» ----------
+// Нужный рецепт может оказаться в части, которая ещё грузится, — поэтому
+// проверяем и при старте, и после загрузки каждой новой части.
+let linkPending = /^#recipe-[\w-]+$/.test(location.hash);
+function openFromLink() {
+  if (!linkPending) return;
+  const id = location.hash.slice("#recipe-".length);
+  const r = INTERNET_RECIPES.find(x => x.id === id) ||
+    (BUILT_IN_RECIPES.find(x => x.id === id) && { ...BUILT_IN_RECIPES.find(x => x.id === id), source: "base" });
+  if (r) { linkPending = false; openRecipe(r); }
+}
+
+// Ссылку могли открыть, когда сайт уже был открыт (меняется только часть после #)
+window.addEventListener("hashchange", () => {
+  linkPending = /^#recipe-[\w-]+$/.test(location.hash);
+  openFromLink();
+});
+
 // ---------- Старт ----------
 runSearch();
+openFromLink();
 loadRemainingChunks();

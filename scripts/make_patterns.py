@@ -14,9 +14,21 @@ from pathlib import Path
 
 CSS = Path(__file__).resolve().parent.parent / "css"
 
-NET = "#c3a383"     # тонкая сетка
-FILL = "#bf9d7b"    # заполнение мотивов
-CORD = "#9a7352"    # толстый шнур по контуру мотивов
+# Две палитры: светлая тема и тёмная («вечерняя»). Функции рисования берут
+# цвета из глобальных переменных, а use_palette() их переключает.
+PALETTES = {
+    "": {"NET": "#c3a383", "FILL": "#bf9d7b", "CORD": "#9a7352", "HOLE": "#f1e6d8", "PAPER": "#fbf7f1", "TRAY": "#e2d1bc"},
+    "-dark": {"NET": "#6e5644", "FILL": "#8a6c52", "CORD": "#b8946f", "HOLE": "#2b211b", "PAPER": "#3a2d25", "TRAY": "#3e3129"},
+}
+NET = FILL = CORD = HOLE = PAPER = TRAY = FINE_MESH = ""
+
+
+def use_palette(name):
+    global NET, FILL, CORD, HOLE, PAPER, TRAY, FINE_MESH
+    pal = PALETTES[name]
+    NET, FILL, CORD, HOLE, PAPER, TRAY = (pal[k] for k in ("NET", "FILL", "CORD", "HOLE", "PAPER", "TRAY"))
+    FINE_MESH = (f'<pattern id="mesh" width="4.2" height="3.6" patternUnits="userSpaceOnUse">'
+                 f'<path d="M0 1.8L1.05 0H3.15L4.2 1.8L3.15 3.6H1.05Z" fill="none" stroke="{FILL}" stroke-width=".75"/></pattern>')
 
 
 def f(x):
@@ -55,9 +67,6 @@ def irregular_net(width, height, cell=8.0, seed=3):
     return "".join(segs)
 
 
-FINE_MESH = f'''<pattern id="mesh" width="4.2" height="3.6" patternUnits="userSpaceOnUse">
-  <path d="M0 1.8L1.05 0H3.15L4.2 1.8L3.15 3.6H1.05Z" fill="none" stroke="{FILL}" stroke-width=".75"/>
-</pattern>'''
 
 
 def motif(path_d, cord=2.0):
@@ -66,7 +75,7 @@ def motif(path_d, cord=2.0):
             f'<path d="{path_d}" fill="url(#mesh)"/>'
             f'<path d="{path_d}" fill="none" stroke="{CORD}" stroke-width="{cord}" stroke-linejoin="round"/>'
             # тонкая вторая линия внутри контура — как двойной шнур на кружеве
-            f'<path d="{path_d}" fill="none" stroke="#f1e6d8" stroke-width=".6" stroke-opacity=".7" '
+            f'<path d="{path_d}" fill="none" stroke="{HOLE}" stroke-width=".6" stroke-opacity=".7" '
             f'stroke-dasharray="1.2 1.8"/>')
 
 
@@ -104,7 +113,7 @@ def flower(cx, cy, r, petals=6, rot=0):
     out += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .32)}" fill="{FILL}" stroke="{CORD}" stroke-width="1.8"/>'
     for i in range(7):
         a = i * 2 * math.pi / 7
-        out += f'<circle cx="{f(cx + math.cos(a) * r * .18)}" cy="{f(cy + math.sin(a) * r * .18)}" r="1.3" fill="#f1e6d8"/>'
+        out += f'<circle cx="{f(cx + math.cos(a) * r * .18)}" cy="{f(cy + math.sin(a) * r * .18)}" r="1.3" fill="{HOLE}"/>'
     return out
 
 
@@ -123,7 +132,7 @@ def swirl(cx, cy, r, turns=1.25, rot=0, mirror=False):
         inner.append((x - nx * w, y - ny * w))
         axis.append((x, y))
     d = poly(outer + inner[::-1])
-    beads = "".join(f'<circle cx="{f(x)}" cy="{f(y)}" r="1.25" fill="#f1e6d8" stroke="{CORD}" stroke-width=".6"/>'
+    beads = "".join(f'<circle cx="{f(x)}" cy="{f(y)}" r="1.25" fill="{HOLE}" stroke="{CORD}" stroke-width=".6"/>'
                     for x, y in axis[2:-4:3])
     return motif(d, 2.0) + beads
 
@@ -192,7 +201,7 @@ def make_side_lace():
 <path d="M5 0V{H}M10 0V{H}" stroke="{CORD}" stroke-width="1.2"/>
 {"".join(f'<circle cx="7.5" cy="{y}" r="1.8" fill="{CORD}"/>' for y in range(5, H, 10))}
 </svg>'''
-    (CSS / "lace.svg").write_text(svg, encoding="utf-8")
+    (CSS / f"lace{SUFFIX}.svg").write_text(svg, encoding="utf-8")
 
 
 # ---------------- Кружевной медальон вокруг названия ----------------
@@ -224,27 +233,34 @@ def make_logo_lace():
             lashes.append(f"M{f(x)} {f(y)}l{f(math.cos(a) * 5)} {f(math.sin(a) * 4)}")
 
     # Цветы и завитки по кольцу
+    # Цветы и завитки плывут по кругу вдоль овала: <animateMotion> двигает каждый
+    # мотив по одной и той же траектории, но с разным стартом — получается хоровод.
+    erx, ery = RX + BAND * .5, RY + BAND * .3
+    track = f"M{f(cx + erx)} {f(cy)}A{f(erx)} {f(ery)} 0 1 1 {f(cx - erx)} {f(cy)}A{f(erx)} {f(ery)} 0 1 1 {f(cx + erx)} {f(cy)}"
+    DUR, COUNT = 48, 16
     deco = ""
     for k, (sz, kind) in enumerate([(15, "f"), (10, "s"), (12, "f"), (10, "s")] * 4):
-        a = 2 * math.pi * k / 16 + 0.2
-        x, y = cx + math.cos(a) * (RX + BAND * .5), cy + math.sin(a) * (RY + BAND * .3)
-        deco += flower(x, y, sz, 5, k * 20) if kind == "f" else swirl(x, y, sz, 1.0, k * 40, mirror=k % 2 == 0)
+        shape = flower(0, 0, sz, 5, k * 20) if kind == "f" else swirl(0, 0, sz, 1.0, k * 40, mirror=k % 2 == 0)
+        spin = (f'<animateTransform attributeName="transform" type="rotate" from="0" to="{360 if k % 2 else -360}" '
+                f'dur="{12 + k % 5 * 3}s" repeatCount="indefinite"/>')
+        deco += (f'<g><animateMotion dur="{DUR}s" begin="-{f(DUR * k / COUNT)}s" repeatCount="indefinite" path="{track}"/>'
+                 f'<g>{spin}{shape}</g></g>')
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 <defs>{FINE_MESH}<clipPath id="ring"><path d="{ring}" clip-rule="evenodd"/></clipPath></defs>
-<ellipse cx="{cx}" cy="{cy}" rx="{RX}" ry="{RY}" fill="#fbf7f1"/>
+<ellipse cx="{cx}" cy="{cy}" rx="{RX}" ry="{RY}" fill="{PAPER}"/>
 <g clip-path="url(#ring)"><path d="{irregular_net(W, H, 6.5, 9)}" stroke="{NET}" stroke-width=".7" fill="none"/></g>
 <path d="{ring}" fill="none" stroke="{CORD}" stroke-width="1.6" fill-rule="evenodd"/>
 <path d="{"".join(lashes)}" stroke="{CORD}" stroke-width=".55" stroke-linecap="round"/>
 {deco}
 <ellipse cx="{cx}" cy="{cy}" rx="{RX - 5}" ry="{RY - 4}" fill="none" stroke="{FILL}" stroke-width=".8" stroke-dasharray="1.5 3"/>
 </svg>'''
-    (CSS / "lace-logo.svg").write_text(svg, encoding="utf-8")
+    (CSS / f"lace-logo{SUFFIX}.svg").write_text(svg, encoding="utf-8")
 
 
 # ---------------- Фон: круглый поднос, вилка и нож ----------------
 def make_tray():
-    c = "#e2d1bc"
+    c = TRAY
     cx, cy, R = 150, 135, 78
     beads = "".join(
         f'<circle cx="{f(cx + math.cos(a) * (R - 7))}" cy="{f(cy + math.sin(a) * (R - 7))}" r="1.4" fill="{c}"/>'
@@ -264,11 +280,15 @@ def make_tray():
 </g>
 {beads}
 </svg>'''
-    (CSS / "tray.svg").write_text(svg, encoding="utf-8")
+    (CSS / f"tray{SUFFIX}.svg").write_text(svg, encoding="utf-8")
 
+
+SUFFIX = ""
 
 if __name__ == "__main__":
-    make_side_lace()
-    make_logo_lace()
-    make_tray()
-    print("Готово: css/lace.svg, css/lace-logo.svg, css/tray.svg")
+    for SUFFIX in PALETTES:          # "" — светлая тема, "-dark" — тёмная
+        use_palette(SUFFIX)
+        make_side_lace()
+        make_logo_lace()
+        make_tray()
+    print("Готово: css/lace(-dark).svg, css/lace-logo(-dark).svg, css/tray(-dark).svg")

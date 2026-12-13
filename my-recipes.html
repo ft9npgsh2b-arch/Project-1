@@ -8,8 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="img/icons/icon-64.png">
+  <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#f1e6d8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Кружевная кухня">
   <link rel="stylesheet" href="css/style.css">
   <script>
+    try { var th = localStorage.getItem("kruzhevnaya-kuhnya-theme"); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
     // Перелистывание: если пришли с другой вкладки — лист бумаги лежит на экране с первого кадра
     try { var t = sessionStorage.getItem("pageTurn"); if (t) { sessionStorage.removeItem("pageTurn"); document.documentElement.setAttribute("data-turn", t); document.documentElement.classList.add("page-enter"); } } catch (e) {}
   </script>
@@ -105,6 +113,7 @@
   <script src="js/details.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/cooking.js"></script>
+  <script src="js/extras.js"></script>
   <script src="js/dish-index.js"></script>
   <script src="js/illustrations.js"></script>
   <script src="js/my-recipes.js"></script>
