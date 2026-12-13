@@ -8,7 +8,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b1",
     title: "Омлет с помидорами и сыром",
-    emoji: "🍳",
+    pic: "eggs",
     time: 15,
     ingredients: ["яйца", "помидор", "сыр", "молоко", "соль"],
     steps: [
@@ -21,7 +21,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b2",
     title: "Курица в сливочно-грибном соусе",
-    emoji: "🍗",
+    pic: "chicken",
     time: 40,
     ingredients: ["курица", "грибы", "сливки", "лук", "чеснок", "соль"],
     steps: [
@@ -33,7 +33,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b3",
     title: "Паста с томатным соусом",
-    emoji: "🍝",
+    pic: "pasta",
     time: 25,
     ingredients: ["макароны", "помидор", "чеснок", "лук", "сыр", "масло"],
     steps: [
@@ -45,7 +45,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b4",
     title: "Сырники",
-    emoji: "🥞",
+    pic: "pancakes",
     time: 25,
     ingredients: ["творог", "яйца", "мука", "сахар", "масло"],
     steps: [
@@ -57,7 +57,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b5",
     title: "Картофельное пюре с котлетами",
-    emoji: "🥔",
+    pic: "cutlets",
     time: 50,
     ingredients: ["картофель", "фарш", "лук", "яйца", "молоко", "масло", "соль"],
     steps: [
@@ -69,7 +69,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b6",
     title: "Греческий салат",
-    emoji: "🥗",
+    pic: "salad",
     time: 10,
     ingredients: ["огурец", "помидор", "перец болгарский", "лук", "сыр фета", "оливки", "масло"],
     steps: [
@@ -81,7 +81,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b7",
     title: "Борщ",
-    emoji: "🍲",
+    pic: "soup",
     time: 90,
     ingredients: ["свекла", "капуста", "картофель", "морковь", "лук", "говядина", "томатная паста"],
     steps: [
@@ -94,7 +94,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b8",
     title: "Плов с курицей",
-    emoji: "🍚",
+    pic: "grain",
     time: 60,
     ingredients: ["рис", "курица", "морковь", "лук", "чеснок", "масло", "соль"],
     steps: [
@@ -106,7 +106,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b9",
     title: "Блины",
-    emoji: "🥞",
+    pic: "pancakes",
     time: 30,
     ingredients: ["молоко", "яйца", "мука", "сахар", "масло", "соль"],
     steps: [
@@ -118,7 +118,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b10",
     title: "Запечённый лосось с лимоном",
-    emoji: "🐟",
+    pic: "fish",
     time: 30,
     ingredients: ["лосось", "лимон", "чеснок", "масло", "соль"],
     steps: [
@@ -130,7 +130,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b11",
     title: "Гречка с грибами и луком",
-    emoji: "🍄",
+    pic: "grain",
     time: 30,
     ingredients: ["гречка", "грибы", "лук", "масло", "соль"],
     steps: [
@@ -142,7 +142,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b12",
     title: "Овощное рагу",
-    emoji: "🥕",
+    pic: "veg",
     time: 40,
     ingredients: ["кабачок", "баклажан", "картофель", "морковь", "лук", "помидор", "масло"],
     steps: [
@@ -154,7 +154,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b13",
     title: "Шарлотка с яблоками",
-    emoji: "🍎",
+    pic: "pie",
     time: 50,
     ingredients: ["яблоки", "яйца", "мука", "сахар"],
     steps: [
@@ -167,7 +167,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b14",
     title: "Салат «Цезарь» с курицей",
-    emoji: "🥬",
+    pic: "salad",
     time: 25,
     ingredients: ["курица", "салат", "сыр", "хлеб", "помидор", "майонез", "чеснок"],
     steps: [
@@ -179,7 +179,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b15",
     title: "Креветки в чесночном соусе",
-    emoji: "🦐",
+    pic: "fish",
     time: 15,
     ingredients: ["креветки", "чеснок", "масло", "лимон", "сливки"],
     steps: [
@@ -191,7 +191,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b16",
     title: "Голубцы ленивые",
-    emoji: "🥬",
+    pic: "cutlets",
     time: 50,
     ingredients: ["капуста", "фарш", "рис", "лук", "морковь", "томатная паста", "сметана"],
     steps: [
@@ -203,7 +203,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b17",
     title: "Сырный суп с курицей",
-    emoji: "🧀",
+    pic: "soup",
     time: 35,
     ingredients: ["курица", "плавленый сыр", "картофель", "морковь", "лук"],
     steps: [
@@ -215,7 +215,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b18",
     title: "Банановые панкейки",
-    emoji: "🍌",
+    pic: "pancakes",
     time: 20,
     ingredients: ["банан", "яйца", "мука", "молоко"],
     steps: [
@@ -227,7 +227,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b19",
     title: "Тосты с авокадо и яйцом",
-    emoji: "🥑",
+    pic: "sandwich",
     time: 10,
     ingredients: ["хлеб", "авокадо", "яйца", "лимон", "соль"],
     steps: [
@@ -239,7 +239,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b20",
     title: "Макароны по-флотски",
-    emoji: "🍝",
+    pic: "pasta",
     time: 30,
     ingredients: ["макароны", "фарш", "лук", "масло", "соль"],
     steps: [
@@ -251,7 +251,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b21",
     title: "Тирамису по-домашнему",
-    emoji: "🍰",
+    pic: "cake",
     time: 30,
     ingredients: ["маскарпоне", "печенье", "кофе", "яйца", "сахар", "какао"],
     steps: [
@@ -263,7 +263,7 @@ const BUILT_IN_RECIPES = [
   {
     id: "b22",
     title: "Свинина, запечённая с картофелем",
-    emoji: "🥘",
+    pic: "meat",
     time: 70,
     ingredients: ["свинина", "картофель", "лук", "сыр", "майонез", "соль"],
     steps: [
@@ -276,4 +276,4 @@ const BUILT_IN_RECIPES = [
 
 // Продукты, которые есть почти у всех дома.
 // Их мы НЕ считаем «недостающими», когда сравниваем рецепты.
-const PANTRY_STAPLES = ["соль", "сахар", "масло", "вода", "перец черный", "мука"];
+const PANTRY_STAPLES = ["соль", "сахар", "масло", "вода", "перец черный", "перец молотый", "мука", "специи", "лавровый лист"];

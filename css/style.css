@@ -6,7 +6,7 @@
 /* ---------- 1. Палитра ----------
    Переменные: меняешь цвет здесь — он меняется на всём сайте. */
 :root {
-  --beige:       #f4ebe0;  /* основной фон */
+  --beige:       #f1e6d8;  /* основной фон */
   --cream:       #fbf7f1;  /* карточки, панели */
   --lace:        #d9c2a7;  /* кружево (на пару тонов темнее фона) */
   --lace-dark:   #bc9c7d;  /* кружево потемнее, рамки */
@@ -25,8 +25,9 @@ body {
   font-family: "Nunito", system-ui, sans-serif;
   color: var(--text);
   background-color: var(--beige);
-  /* Фон — узор «кружевная салфетка»: кольца из точек, повторяются плиткой */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23e6d6c3' stroke-width='1.2'%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3Ccircle cx='60' cy='60' r='18' stroke-dasharray='2 4'/%3E%3Ccircle cx='60' cy='60' r='8'/%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='120' cy='0' r='14'/%3E%3Ccircle cx='0' cy='120' r='14'/%3E%3Ccircle cx='120' cy='120' r='14'/%3E%3C/g%3E%3Cg fill='%23e6d6c3'%3E%3Ccircle cx='60' cy='30' r='2.5'/%3E%3Ccircle cx='60' cy='90' r='2.5'/%3E%3Ccircle cx='30' cy='60' r='2.5'/%3E%3Ccircle cx='90' cy='60' r='2.5'/%3E%3Ccircle cx='81' cy='39' r='2'/%3E%3Ccircle cx='39' cy='39' r='2'/%3E%3Ccircle cx='81' cy='81' r='2'/%3E%3Ccircle cx='39' cy='81' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  /* Фон — узор: поднос, слева вилка, справа нож (рисует scripts/make_patterns.py) */
+  background-image: url("tray.svg");
+  background-size: 300px 190px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -42,19 +43,26 @@ a { color: var(--accent-dark); }
 
 .container {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 30px 20px 60px;
   flex: 1;
 }
 
-/* ---------- 2. Кружевная кайма (фестоны с дырочками) ---------- */
-.lace-edge {
-  height: 26px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='26' viewBox='0 0 40 26'%3E%3Cpath d='M0 0H40V8A20 17 0 0 1 0 8Z' fill='%23d9c2a7'/%3E%3Cpath d='M4 9A16 13 0 0 0 36 9' fill='none' stroke='%23f4ebe0' stroke-width='1.2' stroke-dasharray='1.5 2.5'/%3E%3Ccircle cx='20' cy='15' r='3' fill='%23f4ebe0'/%3E%3Ccircle cx='11' cy='12' r='1.8' fill='%23f4ebe0'/%3E%3Ccircle cx='29' cy='12' r='1.8' fill='%23f4ebe0'/%3E%3Ccircle cx='20' cy='5' r='1.5' fill='%23f4ebe0'/%3E%3Ccircle cx='0' cy='4' r='1.5' fill='%23f4ebe0'/%3E%3Ccircle cx='40' cy='4' r='1.5' fill='%23f4ebe0'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
+/* ---------- 2. Кружевные ленты по бокам (как на белье) ----------
+   ::before и ::after — два «невидимых» блока, приклеенных к краям экрана.
+   Правый — зеркальная копия левого (transform: scaleX(-1)). */
+body::before, body::after {
+  content: "";
+  position: fixed;
+  top: 0; bottom: 0;
+  width: 120px;
+  background: url("lace.svg") repeat-y;
+  pointer-events: none;   /* сквозь кружево можно кликать */
+  z-index: 5;
 }
-.lace-edge.flip { transform: scaleY(-1); } /* для подвала — зеркально */
+body::before { left: 0; }
+body::after  { right: 0; transform: scaleX(-1); }
 
 /* Рамка «кружевная строчка» у панелей и окон */
 .lace-frame {
@@ -66,17 +74,19 @@ a { color: var(--accent-dark); }
   outline: 1.5px dashed var(--lace-dark);  /* пунктир — как строчка нитки */
   outline-offset: -9px;
 }
-/* Кружевные «уголки» сверху панели */
-.lace-frame::before {
+/* Узкое кружево по левому и правому краю панели */
+.lace-frame::before, .lace-frame::after {
   content: "";
   position: absolute;
-  left: 30px; right: 30px; top: -2px;
-  height: 14px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='14' viewBox='0 0 24 14'%3E%3Cpath d='M0 0H24V3A12 10 0 0 1 0 3Z' fill='%23d9c2a7'/%3E%3Ccircle cx='12' cy='6' r='1.8' fill='%23fbf7f1'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-  background-position: center top;
+  top: 18px; bottom: 18px;
+  width: 30px;
+  background: url("lace.svg") repeat-y;
+  background-size: 60px 80px;
   pointer-events: none;
+  opacity: .9;
 }
+.lace-frame::before { left: -14px; }
+.lace-frame::after  { right: -14px; transform: scaleX(-1); }
 
 .lace-divider {
   height: 14px;
@@ -87,13 +97,17 @@ a { color: var(--accent-dark); }
 }
 
 /* ---------- 3. Шапка и подвал ---------- */
-.site-header { background: var(--lace); position: sticky; top: 0; z-index: 10; }
-.site-header .lace-edge { position: absolute; left: 0; right: 0; top: 100%; }
+.site-header {
+  background: var(--cream);
+  border-bottom: 1px solid var(--lace);
+  box-shadow: 0 1px 0 #fff, 0 4px 0 -2px var(--lace);  /* двойная тонкая линия */
+  position: sticky; top: 0; z-index: 10;
+}
 
 .header-inner {
-  max-width: 1100px;
+  max-width: 1000px;
   margin: 0 auto;
-  padding: 14px 20px 4px;
+  padding: 12px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -111,11 +125,11 @@ nav a {
   color: #6e4c34;
   transition: background .2s;
 }
-nav a:hover { background: rgba(255,255,255,.35); }
-nav a.active { background: var(--cream); }
+nav a:hover { background: var(--beige); }
+nav a.active { background: var(--lace); }
 
 .site-footer { text-align: center; color: var(--text-soft); font-size: 14px; }
-.site-footer p { background: var(--lace); margin: 0; padding: 14px 20px 22px; color: #6e4c34; }
+.site-footer p { background: var(--cream); border-top: 1px solid var(--lace); margin: 0; padding: 18px 20px; color: #6e4c34; }
 
 /* ---------- 4. Панель поиска ---------- */
 .search-panel, .form-panel { padding: 40px 36px 32px; margin-top: 20px; text-align: center; }
@@ -230,21 +244,12 @@ nav a.active { background: var(--cream); }
 @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
 
 .card-picture {
-  height: 170px;
+  aspect-ratio: 32 / 21;
   background: var(--beige);
   display: flex; align-items: center; justify-content: center;
   position: relative;
 }
-/* маленькая кружевная кайма под картинкой */
-.card-picture::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: -1px;
-  height: 10px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M0 10V6A8 6 0 0 1 16 6V10Z' fill='%23fbf7f1'/%3E%3Ccircle cx='8' cy='6' r='1.3' fill='%23d9c2a7'/%3E%3C/svg%3E");
-  background-repeat: repeat-x;
-}
 .card-picture img { width: 100%; height: 100%; object-fit: cover; }
-.card-emoji { font-size: 72px; }
 
 .card-body { padding: 14px 18px 18px; }
 .card-body h3 { font-size: 23px; margin: 8px 0 6px; line-height: 1.15; }
@@ -270,7 +275,19 @@ nav a.active { background: var(--cream); }
 .all-good { font-size: 13px; color: #6f8a4a; font-weight: 700; margin: 4px 0 0; }
 
 #sentinel { height: 1px; }
-.loader { text-align: center; margin: 24px; color: var(--text-soft); font-style: italic; }
+/* Кнопки категорий над лентой */
+.filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 30px 0 0; }
+.filter {
+  font: inherit; font-size: 15px; font-weight: 600;
+  padding: 8px 16px; min-height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid var(--lace);
+  background: var(--cream);
+  color: var(--text);
+  cursor: pointer;
+}
+.filter:hover { border-color: var(--lace-dark); }
+.filter.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* ---------- 6. Окно с рецептом ---------- */
 .modal {
@@ -292,13 +309,14 @@ nav a.active { background: var(--cream); }
   font-size: 24px; color: var(--accent-dark); cursor: pointer;
 }
 .modal-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; }
-.modal-emoji { font-size: 80px; text-align: center; }
+.modal-pic { width: 100%; border-radius: 12px; margin-bottom: 14px; display: block; }
 .modal-content h2 { font-size: 38px; margin: 10px 0 4px; }
 .modal-content h3 { font-size: 26px; margin: 16px 0 8px; }
 .note { background: var(--beige); padding: 10px 14px; border-radius: 10px; font-size: 14px; }
 .ingredients-list { columns: 2; padding-left: 20px; }
 .ingredients-list li { margin-bottom: 4px; break-inside: avoid; }
-.ingredients-list li::marker { content: "❀ "; color: var(--lace-dark); }
+.ingredients-list li::marker { color: var(--lace-dark); }
+.ingredients-list span { color: var(--text-soft); }
 .steps-list li { margin-bottom: 10px; line-height: 1.5; }
 .steps-list li::marker { color: var(--accent); font-weight: 700; }
 .btn-link { font-weight: 700; }
@@ -345,7 +363,15 @@ form textarea { resize: vertical; line-height: 1.5; }
 .btn-small.danger:hover { background: #ecc9c0; }
 
 /* ---------- 8. Телефоны (экран уже 600px) ---------- */
+@media (max-width: 1240px) {
+  body::before, body::after { width: 60px; background-size: 60px 80px; }
+  .container, .header-inner { padding-left: 64px; padding-right: 64px; }
+}
+
 @media (max-width: 600px) {
+  body::before, body::after { width: 26px; background-size: 52px 70px; background-position: -26px 0; }
+  .container, .header-inner { padding-left: 32px; padding-right: 32px; }
+  .lace-frame::before, .lace-frame::after { display: none; }
   .logo { font-size: 24px; }
   nav a { padding: 6px 10px; font-size: 14px; margin-left: 0; }
   .search-panel, .form-panel { padding: 32px 18px 24px; }

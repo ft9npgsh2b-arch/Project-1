@@ -16,13 +16,12 @@
   <!-- ШАПКА САЙТА с кружевной каймой -->
   <header class="site-header">
     <div class="header-inner">
-      <a class="logo" href="index.html">🌸 Кружевная кухня</a>
+      <a class="logo" href="index.html">Кружевная кухня</a>
       <nav>
         <a href="index.html" class="active">Найти рецепт</a>
         <a href="my-recipes.html">Мои рецепты</a>
       </nav>
     </div>
-    <div class="lace-edge"></div>
   </header>
 
   <main class="container">
@@ -30,7 +29,7 @@
     <!-- БЛОК ПОИСКА -->
     <section class="search-panel lace-frame">
       <h1>Что есть в холодильнике?</h1>
-      <p class="hint">Впиши продукты по одному и нажимай <b>Enter</b> (или через запятую) — я найду и придумаю рецепты</p>
+      <p class="hint">Впиши продукты по одному и нажимай <b>Enter</b> (или через запятую) — я найду рецепты среди 2000 рецептов из интернета и придумаю свои</p>
 
       <div class="input-box">
         <div id="chips" class="chips"></div>
@@ -52,11 +51,12 @@
       </div>
 
       <div class="buttons">
-        <button id="search-btn" class="btn">Найти рецепты ✨</button>
+        <button id="search-btn" class="btn">Найти рецепты</button>
         <button id="clear-btn" class="btn btn-ghost" hidden>Очистить</button>
       </div>
     </section>
 
+    <div id="filters" class="filters"></div>
     <p id="status" class="status"></p>
 
     <!-- СЮДА СКРИПТ ДОБАВЛЯЕТ КАРТОЧКИ РЕЦЕПТОВ -->
@@ -64,12 +64,10 @@
 
     <!-- Невидимый «датчик» внизу: когда до него долистали — грузим ещё -->
     <div id="sentinel"></div>
-    <div id="loader" class="loader" hidden>Загружаю ещё рецепты…</div>
   </main>
 
   <footer class="site-footer">
-    <div class="lace-edge flip"></div>
-    <p>Сделано с любовью 💗 · Часть рецептов — из открытой базы <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a></p>
+    <p>Рецепты из интернета — сайт <a href="https://vkuso.ru" target="_blank" rel="noopener">vkuso.ru</a> (открытый набор данных) и база <a href="https://www.themealdb.com" target="_blank" rel="noopener">TheMealDB</a></p>
   </footer>
 
   <!-- ВСПЛЫВАЮЩЕЕ ОКНО С РЕЦЕПТОМ -->
@@ -82,7 +80,9 @@
 
   <!-- Скрипты. Порядок важен: сначала данные, потом функции, потом сама страница -->
   <script src="js/recipes-data.js"></script>
+  <script src="js/data-web.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/illustrations.js"></script>
   <script src="js/generator.js"></script>
   <script src="js/app.js"></script>
 </body>

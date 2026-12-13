@@ -45,7 +45,7 @@ function ingredientMatches(recipeIngredient, userItem) {
 function scoreRecipe(recipe, userItems) {
   const have = [];
   const missing = [];
-  recipe.ingredients.forEach(ing => {
+  (recipe.names || recipe.ingredients).forEach(ing => {
     const isStaple = PANTRY_STAPLES.some(s => ingredientMatches(ing, s));
     if (userItems.some(u => ingredientMatches(ing, u))) have.push(ing);
     else if (!isStaple) missing.push(ing);
@@ -92,19 +92,20 @@ function escapeHtml(text) {
 
 // ---------- 5. Карточка рецепта (маленькая плитка в ленте) ----------
 const SOURCE_LABELS = {
-  base: "📖 Книга рецептов",
-  mine: "💗 Мой рецепт",
-  web: "🌍 Из интернета",
-  gen: "✨ Придумано для тебя"
+  base: "Книга рецептов",
+  mine: "Мой рецепт",
+  web: "Из интернета",
+  gen: "Подобрано из продуктов"
 };
+
+// Картинка рецепта: своё фото, если есть, иначе — нарисованная иллюстрация
+function recipeImage(recipe) {
+  return recipe.image || dishPicture(recipe);
+}
 
 function createRecipeCard(recipe, onClick) {
   const card = document.createElement("article");
   card.className = "recipe-card";
-
-  const picture = recipe.image
-    ? `<img src="${escapeHtml(recipe.image)}" alt="" loading="lazy">`
-    : `<span class="card-emoji">${escapeHtml(recipe.emoji || "🍽️")}</span>`;
 
   // Блок «есть / не хватает» показываем, только если был поиск по продуктам
   let matchHtml = "";
@@ -114,19 +115,21 @@ function createRecipeCard(recipe, onClick) {
       <p class="match-text">Совпадение: ${recipe.match.percent}%</p>
       ${recipe.match.missing.length
         ? `<p class="missing">Докупить: ${escapeHtml(recipe.match.missing.join(", "))}</p>`
-        : `<p class="all-good">Всё есть! 🎉</p>`}`;
+        : `<p class="all-good">Все продукты есть</p>`}`;
   }
 
   card.innerHTML = `
-    <div class="card-picture">${picture}</div>
+    <div class="card-picture"><img src="${escapeHtml(recipeImage(recipe))}" alt="" loading="lazy"></div>
     <div class="card-body">
       <span class="source-tag source-${recipe.source}">${SOURCE_LABELS[recipe.source] || ""}</span>
       <h3>${escapeHtml(recipe.title)}</h3>
-      ${recipe.time ? `<p class="time">⏱ ${escapeHtml(recipe.time)} мин</p>` : ""}
+      ${recipe.time ? `<p class="time">${escapeHtml(recipe.time)} мин</p>` : ""}
       ${recipe.subtitle ? `<p class="subtitle">${escapeHtml(recipe.subtitle)}</p>` : ""}
       ${matchHtml}
     </div>`;
 
+  // Если фото не загрузилось — подставляем рисунок
+  card.querySelector("img").onerror = e => { e.target.onerror = null; e.target.src = dishPicture(recipe); };
   card.addEventListener("click", () => onClick(recipe));
   return card;
 }
@@ -136,23 +139,30 @@ function openRecipeModal(recipe) {
   const modal = document.getElementById("recipe-modal");
   const content = modal.querySelector(".modal-content");
 
-  const ingredientsHtml = (recipe.ingredients || [])
-    .map(i => `<li>${escapeHtml(i)}</li>`).join("");
+  // Ингредиент вида "мука — 2 стакана": название обычным текстом, количество — серым
+  const ingredientsHtml = (recipe.ingredients || []).map(i => {
+    const [name, amount] = String(i).split(" — ");
+    return `<li>${escapeHtml(name)}${amount ? ` <span>— ${escapeHtml(amount)}</span>` : ""}</li>`;
+  }).join("");
   const stepsHtml = (recipe.steps || [])
     .map(s => `<li>${escapeHtml(s)}</li>`).join("");
 
   content.innerHTML = `
-    ${recipe.image ? `<img class="modal-img" src="${escapeHtml(recipe.image)}" alt="">` : `<div class="modal-emoji">${escapeHtml(recipe.emoji || "🍽️")}</div>`}
+    <img class="modal-pic" src="${escapeHtml(recipe.poster || recipeImage(recipe))}" alt="">
     <span class="source-tag source-${recipe.source}">${SOURCE_LABELS[recipe.source] || ""}</span>
     <h2>${escapeHtml(recipe.title)}</h2>
-    ${recipe.time ? `<p class="time">⏱ ${escapeHtml(recipe.time)} мин</p>` : ""}
+    ${recipe.time ? `<p class="time">Время приготовления: ${escapeHtml(recipe.time)} мин</p>` : ""}
+    ${recipe.subtitle ? `<p class="subtitle">${escapeHtml(recipe.subtitle)}</p>` : ""}
     ${recipe.note ? `<p class="note">${escapeHtml(recipe.note)}</p>` : ""}
     <div class="lace-divider"></div>
     <h3>Ингредиенты</h3>
     <ul class="ingredients-list">${ingredientsHtml}</ul>
     <h3>Приготовление</h3>
     <ol class="steps-list">${stepsHtml}</ol>
-    ${recipe.link ? `<p><a class="btn-link" href="${escapeHtml(recipe.link)}" target="_blank" rel="noopener">Открыть оригинал ↗</a></p>` : ""}`;
+    ${recipe.link ? `<p><a class="btn-link" href="${escapeHtml(recipe.link)}" target="_blank" rel="noopener">Открыть рецепт на сайте-источнике</a></p>` : ""}`;
+
+  // Настоящее фото с сайта может не загрузиться — тогда показываем рисунок
+  content.querySelector(".modal-pic").onerror = e => { e.target.onerror = null; e.target.src = recipeImage(recipe); };
 
   modal.classList.add("open");
   document.body.style.overflow = "hidden"; // запрещаем прокрутку фона

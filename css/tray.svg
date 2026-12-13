@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="190" viewBox="0 0 300 190">
+<g fill="none" stroke="#e3d3bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- поднос -->
+  <rect x="70" y="45" width="160" height="100" rx="18"/>
+  <rect x="80" y="55" width="140" height="80" rx="12" stroke-dasharray="2 5"/>
+  <rect x="90" y="65" width="120" height="60" rx="8"/>
+  <path d="M120 50H180M120 140H180" stroke-width="5" opacity=".5"/>
+  <!-- вилка слева -->
+  <path d="M40 60V82C40 90 52 90 52 82V60M44 60V80M48 60V80"/>
+  <path d="M46 90V140" stroke-width="5"/>
+  <!-- нож справа -->
+  <path d="M258 140V96C258 80 262 66 270 58C270 76 268 88 266 98V140" stroke-width="2"/>
+  <path d="M262 106V140" stroke-width="5"/>
+</g>
+<g fill="#e3d3bf"><circle cx="150" cy="22" r="2"/><circle cx="150" cy="168" r="2"/><circle cx="0" cy="95" r="2"/><circle cx="300" cy="95" r="2"/></g>
+</svg>

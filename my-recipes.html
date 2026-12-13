@@ -14,13 +14,12 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a class="logo" href="index.html">🌸 Кружевная кухня</a>
+      <a class="logo" href="index.html">Кружевная кухня</a>
       <nav>
         <a href="index.html">Найти рецепт</a>
         <a href="my-recipes.html" class="active">Мои рецепты</a>
       </nav>
     </div>
-    <div class="lace-edge"></div>
   </header>
 
   <main class="container">
@@ -38,11 +37,16 @@
           <label>Время, мин
             <input id="f-time" type="number" min="1" placeholder="45">
           </label>
-          <label>Значок
-            <select id="f-emoji">
-              <option>🍽️</option><option>🍰</option><option>🥧</option><option>🍲</option>
-              <option>🥗</option><option>🍝</option><option>🍗</option><option>🐟</option>
-              <option>🥞</option><option>🍪</option><option>🧁</option><option>🍹</option>
+          <label>Рисунок
+            <select id="f-pic">
+              <option value="veg">Овощи</option><option value="soup">Суп</option><option value="salad">Салат</option>
+              <option value="meat">Мясо</option><option value="chicken">Курица</option><option value="fish">Рыба</option>
+              <option value="cutlets">Котлеты</option><option value="grain">Каша, плов</option><option value="pasta">Паста</option>
+              <option value="potato">Картофель</option><option value="eggs">Яйца</option><option value="dumplings">Пельмени</option>
+              <option value="pancakes">Блины</option><option value="pie">Пирог</option><option value="cake">Торт</option>
+              <option value="muffin">Кекс</option><option value="cookies">Печенье</option><option value="bread">Хлеб</option>
+              <option value="pizza">Пицца</option><option value="sandwich">Бутерброд</option><option value="parfait">Десерт</option>
+              <option value="drink">Напиток</option><option value="sauce">Соус</option><option value="jar">Заготовка</option>
             </select>
           </label>
         </div>
@@ -59,13 +63,13 @@
           <input id="f-note" type="text" placeholder="Рецепт от мамы, лучше всего с чаем">
         </label>
 
-        <label class="photo-label">📷 Фото блюда <small>(необязательно)</small>
+        <label class="photo-label">Фото блюда <small>(необязательно)</small>
           <input id="f-photo" type="file" accept="image/*">
         </label>
         <div id="photo-preview" class="photo-preview"></div>
 
         <div class="buttons">
-          <button type="submit" class="btn">Сохранить рецепт 💗</button>
+          <button type="submit" class="btn">Сохранить рецепт</button>
           <button type="button" id="cancel-edit" class="btn btn-ghost" hidden>Отменить</button>
         </div>
       </form>
@@ -77,8 +81,7 @@
   </main>
 
   <footer class="site-footer">
-    <div class="lace-edge flip"></div>
-    <p>Сделано с любовью 💗</p>
+    <p>Кружевная кухня</p>
   </footer>
 
   <div id="recipe-modal" class="modal">
@@ -90,6 +93,7 @@
 
   <script src="js/recipes-data.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/illustrations.js"></script>
   <script src="js/my-recipes.js"></script>
 </body>
 </html>

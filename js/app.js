@@ -1,19 +1,39 @@
 // ============================================================
 // ГЛАВНАЯ СТРАНИЦА: поиск рецептов по продуктам + бесконечная лента
+// Основной источник — 2000 рецептов из интернета (файл js/data-web.js,
+// его собирает Python-скрипт scripts/build_recipes.py).
+// Дополнительно, если есть доступ, ищем в онлайн-базе TheMealDB.
 // ============================================================
 
-const MEALDB = "https://www.themealdb.com/api/json/v1/1/"; // внешний источник рецептов
+const MEALDB = "https://www.themealdb.com/api/json/v1/1/";
 const PAGE_SIZE = 9; // сколько карточек показывать за один «подгруз»
 
-// ---------- Состояние страницы (что сейчас происходит) ----------
-let products = [];      // продукты, которые ввёл пользователь
-let feed = [];          // все найденные рецепты (очередь на показ)
-let shown = 0;          // сколько из них уже показано
-let browseLetters = "abcdefghijklmnoprstvwy".split(""); // для ленты «просто полистать»
-let loadingMore = false;
-let searchId = 0;       // номер поиска — чтобы старые ответы из интернета не смешались с новыми
+// ---------- Переводим рецепты из компактного формата в обычный ----------
+// В файле data-web.js поля сокращены (t, i, s...), чтобы файл был меньше.
+const INTERNET_RECIPES = WEB_RECIPES.map(r => ({
+  id: r.id,
+  source: "web",
+  title: r.t,
+  category: r.c,
+  time: r.m,
+  names: r.i.map(x => x[0]),                                   // только названия — для поиска
+  ingredients: r.i.map(([name, amount]) => amount ? `${name} — ${amount}` : name),
+  steps: r.s,
+  link: r.u,
+  poster: r.p,
+  pic: r.pic,
+  subtitle: [r.c, r.k].filter(Boolean).join(" · "),
+  note: "Источник: vkuso.ru"
+}));
 
-// ---------- Находим элементы на странице ----------
+// ---------- Состояние страницы ----------
+let products = [];      // продукты, которые ввёл пользователь
+let feed = [];          // найденные рецепты (очередь на показ)
+let shown = 0;          // сколько уже показано
+let category = "all";   // выбранная категория в фильтре
+let searchId = 0;       // номер поиска — чтобы старые ответы не смешались с новыми
+
+// ---------- Элементы страницы ----------
 const input      = document.getElementById("product-input");
 const chipsBox   = document.getElementById("chips");
 const searchBtn  = document.getElementById("search-btn");
@@ -21,9 +41,9 @@ const clearBtn   = document.getElementById("clear-btn");
 const resultsBox = document.getElementById("results");
 const statusText = document.getElementById("status");
 const sentinel   = document.getElementById("sentinel");
-const loader     = document.getElementById("loader");
+const filterBox  = document.getElementById("filters");
 
-// ---------- 1. Ввод продуктов «таблетками» (chips) ----------
+// ---------- 1. Ввод продуктов «таблетками» ----------
 function addProduct(text) {
   text.split(",").map(t => t.trim()).filter(Boolean).forEach(t => {
     if (!products.some(p => normalize(p) === normalize(t))) products.push(t);
@@ -49,19 +69,16 @@ function renderChips() {
 }
 
 input.addEventListener("keydown", e => {
-  // Enter или запятая — добавить продукт
   if (e.key === "Enter" || e.key === ",") {
     e.preventDefault();
     if (input.value.trim()) { addProduct(input.value); input.value = ""; }
     else if (e.key === "Enter") runSearch();
   }
-  // Backspace в пустом поле — удалить последний продукт
   if (e.key === "Backspace" && !input.value && products.length) {
     removeProduct(products[products.length - 1]);
   }
 });
 
-// Быстрые кнопки популярных продуктов
 document.querySelectorAll(".quick-chip").forEach(btn => {
   btn.addEventListener("click", () => addProduct(btn.textContent));
 });
@@ -74,10 +91,26 @@ searchBtn.addEventListener("click", () => {
 clearBtn.addEventListener("click", () => {
   products = [];
   renderChips();
-  startBrowse();
+  runSearch();
 });
 
-// ---------- 2. Лента: показываем рецепты порциями ----------
+// ---------- 2. Фильтр по категориям ----------
+const CATEGORIES = ["Вторые блюда", "Супы", "Салаты", "Закуски", "Выпечка", "Десерты", "Напитки", "Соусы"];
+filterBox.innerHTML = [["all", "Все"], ...CATEGORIES.map(c => [c, c])]
+  .map(([value, label]) => `<button class="filter${value === "all" ? " active" : ""}" data-value="${value}">${label}</button>`)
+  .join("");
+filterBox.addEventListener("click", e => {
+  const btn = e.target.closest(".filter");
+  if (!btn) return;
+  category = btn.dataset.value;
+  filterBox.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b === btn));
+  runSearch();
+});
+
+// Подходит ли рецепт под выбранную категорию (у своих рецептов категории нет — показываем всегда)
+const inCategory = r => category === "all" || !r.category || r.category === category;
+
+// ---------- 3. Лента: показываем рецепты порциями ----------
 function resetFeed() {
   searchId++;
   feed = [];
@@ -92,57 +125,74 @@ function showNextPage() {
 }
 
 // IntersectionObserver «следит» за невидимым блоком внизу страницы.
-// Как только он появляется на экране — значит, пользователь долистал до конца,
-// и мы подгружаем следующую порцию. Это и есть «бесконечная прокрутка».
-const observer = new IntersectionObserver(async entries => {
-  if (!entries[0].isIntersecting || loadingMore) return;
-  if (shown < feed.length) {
-    showNextPage();
-  } else if (products.length === 0 && browseLetters.length) {
-    await loadBrowseLetter(); // в режиме «листать всё» тянем ещё рецептов из интернета
-  }
-}, { rootMargin: "300px" });
-observer.observe(sentinel);
+// Когда до него долистали — показываем следующую порцию (бесконечная лента).
+const feedObserver = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting && shown < feed.length) showNextPage();
+}, { rootMargin: "400px" });
+feedObserver.observe(sentinel);
 
-// ---------- 3. Поиск по продуктам ----------
+// ---------- 4. Поиск ----------
+function allLocalRecipes() {
+  return [
+    ...INTERNET_RECIPES,
+    ...BUILT_IN_RECIPES.map(r => ({ ...r, source: "base" })),
+    ...loadMyRecipes().map(r => ({ ...r, source: "mine" }))
+  ].filter(inCategory);
+}
+
 async function runSearch() {
-  if (products.length === 0) { startBrowse(); return; }
   resetFeed();
   const myId = searchId;
 
-  // а) Генерируем рецепты из продуктов
-  const generated = generateRecipes(products);
+  // Продукты не введены — просто перемешанная лента
+  if (products.length === 0) {
+    feed = [...loadMyRecipes().map(r => ({ ...r, source: "mine" })), ...shuffle(allLocalRecipes().filter(r => r.source !== "mine"))];
+    statusText.textContent = `В ленте ${feed.length} рецептов. Листай или впиши продукты, которые есть дома.`;
+    showNextPage();
+    return;
+  }
 
-  // б) Ищем по своей базе и по «Моим рецептам»
-  const local = [
-    ...BUILT_IN_RECIPES.map(r => ({ ...r, source: "base" })),
-    ...loadMyRecipes().map(r => ({ ...r, source: "mine" }))
-  ]
-    .map(r => ({ ...r, match: scoreRecipe(r, products) }))
+  // а) Ищем по рецептам из интернета, книге и своим рецептам.
+  //    Оценка = половина за «сколько твоих продуктов использовано»
+  //            + половина за «насколько мало придётся докупать».
+  const found = allLocalRecipes()
+    .map(r => {
+      const match = scoreRecipe(r, products);
+      const used = products.filter(p => match.have.some(h => ingredientsOverlap(h, p))).length;
+      return { ...r, match, rank: used / products.length + match.percent / 100 };
+    })
     .filter(r => r.match.have.length > 0)
-    .sort((a, b) => b.match.percent - a.match.percent || a.match.missing.length - b.match.missing.length);
+    .sort((a, b) => b.rank - a.rank);
 
-  feed = [...local.slice(0, 3), ...generated, ...local.slice(3)];
-  statusText.textContent = `Нашла ${local.length} рецептов в книге и придумала ${generated.length} новых. Ищу ещё в интернете…`;
+  // б) Придуманные рецепты вставляем в ленту не первыми, а между найденными
+  const generated = category === "all" ? generateRecipes(products) : [];
+  feed = [...found];
+  generated.forEach((g, i) => feed.splice(Math.min(feed.length, 5 + i * 7), 0, g));
+
+  const fromWeb = found.filter(r => r.source === "web").length;
+  statusText.textContent = `Найдено: ${found.length} (из интернета — ${fromWeb}), подобрано из продуктов — ${generated.length}.`;
+  if (feed.length === 0) statusText.textContent = "Ничего не нашлось. Попробуй другие продукты или категорию «Все».";
   showNextPage();
 
-  // в) Ищем во внешнем источнике (TheMealDB)
-  const web = await searchWeb(products);
-  if (myId !== searchId) return; // пока ждали — пользователь начал новый поиск
-
-  feed.push(...web);
-  statusText.textContent = `Найдено рецептов: ${feed.length} (книга: ${local.length}, придумано: ${generated.length}, интернет: ${web.length})`;
-  if (feed.length === 0) statusText.textContent = "Ничего не нашлось 😔 Попробуй добавить другие продукты.";
+  // в) Дополнительно — онлайн-база TheMealDB (если сайт открыт с доступом в интернет)
+  const extra = await searchMealDb(products);
+  if (myId !== searchId || extra.length === 0) return;
+  feed.push(...extra);
+  statusText.textContent += ` Ещё ${extra.length} — из международной базы TheMealDB (в конце ленты).`;
   if (shown < PAGE_SIZE) showNextPage();
 }
 
-// Для каждого продукта делаем запрос к TheMealDB, затем считаем,
-// какой рецепт встретился чаще всего — значит, в нём больше наших продуктов.
-async function searchWeb(items) {
+// Совпадают ли два названия продуктов (в любую сторону)
+function ingredientsOverlap(a, b) {
+  return ingredientMatches(a, b) || ingredientMatches(b, a);
+}
+
+async function searchMealDb(items) {
+  if (category !== "all") return [];
   const english = [...new Set(items.map(translateToEnglish).filter(Boolean))];
   if (english.length === 0) return [];
 
-  const hits = {}; // id рецепта → { рецепт, сколько продуктов совпало }
+  const hits = {};
   await Promise.all(english.map(async eng => {
     try {
       const res = await fetch(MEALDB + "filter.php?i=" + encodeURIComponent(eng));
@@ -152,99 +202,49 @@ async function searchWeb(items) {
         hits[m.idMeal].count++;
       });
     } catch (e) {
-      console.warn("Не получилось загрузить из интернета:", eng, e);
+      // нет доступа — просто работаем без этого источника
     }
   }));
 
   return Object.values(hits)
     .sort((a, b) => b.count - a.count)
-    .slice(0, 60)
+    .slice(0, 40)
     .map(h => ({
-      id: "web" + h.meal.idMeal,
-      webId: h.meal.idMeal,
+      id: "mdb" + h.meal.idMeal,
+      mealId: h.meal.idMeal,
       source: "web",
       title: h.meal.strMeal,
       image: h.meal.strMealThumb + "/preview",
-      subtitle: `Совпало продуктов: ${h.count} из ${english.length}`
+      subtitle: `TheMealDB · совпало продуктов: ${h.count} из ${english.length}`
     }));
-}
-
-// ---------- 4. Режим «просто полистать» (когда продукты не введены) ----------
-function startBrowse() {
-  resetFeed();
-  browseLetters = "abcdefghijklmnoprstvwy".split("");
-  // Перемешиваем рецепты из книги и мои — каждый раз новая лента
-  feed = [
-    ...loadMyRecipes().map(r => ({ ...r, source: "mine" })),
-    ...shuffle(BUILT_IN_RECIPES.map(r => ({ ...r, source: "base" })))
-  ];
-  statusText.textContent = "Листай ленту или впиши продукты, которые есть дома ✨";
-  showNextPage();
-}
-
-// Загружаем рецепты из интернета «по букве»: сначала все на A, потом на B и т.д.
-async function loadBrowseLetter() {
-  loadingMore = true;
-  loader.hidden = false;
-  const myId = searchId;
-  const letter = browseLetters.shift();
-  try {
-    const res = await fetch(MEALDB + "search.php?f=" + letter);
-    const data = await res.json();
-    if (myId === searchId) {
-      feed.push(...shuffle(data.meals || []).map(mealToRecipe));
-      showNextPage();
-    }
-  } catch (e) {
-    browseLetters = []; // интернет недоступен — больше не пытаемся
-    statusText.textContent = "Внешний источник сейчас недоступен — показаны рецепты из книги.";
-  }
-  loader.hidden = true;
-  loadingMore = false;
 }
 
 // ---------- 5. Открытие рецепта ----------
 async function openRecipe(recipe) {
-  // У рецептов из поиска TheMealDB сначала есть только название и фото.
-  // Полный рецепт догружаем по клику.
-  if (recipe.source === "web" && !recipe.steps) {
+  // У рецептов TheMealDB сначала есть только название — полный текст догружаем по клику
+  if (recipe.mealId && !recipe.steps) {
     try {
-      const res = await fetch(MEALDB + "lookup.php?i=" + recipe.webId);
-      const data = await res.json();
-      Object.assign(recipe, mealToRecipe(data.meals[0]));
+      const res = await fetch(MEALDB + "lookup.php?i=" + recipe.mealId);
+      const m = (await res.json()).meals[0];
+      const ingredients = [];
+      for (let i = 1; i <= 20; i++) {
+        const name = (m["strIngredient" + i] || "").trim();
+        const measure = (m["strMeasure" + i] || "").trim();
+        if (name) ingredients.push(measure ? `${name} — ${measure}` : name);
+      }
+      Object.assign(recipe, {
+        ingredients,
+        steps: (m.strInstructions || "").split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 3),
+        poster: m.strMealThumb,
+        note: "Рецепт из международной базы TheMealDB, на английском языке.",
+        link: m.strSource || m.strYoutube || ""
+      });
     } catch (e) {
       statusText.textContent = "Не удалось загрузить рецепт. Проверь интернет.";
       return;
     }
   }
   openRecipeModal(recipe);
-}
-
-// Переводим формат TheMealDB в наш формат рецепта
-function mealToRecipe(m) {
-  const ingredients = [];
-  for (let i = 1; i <= 20; i++) {
-    const name = (m["strIngredient" + i] || "").trim();
-    const measure = (m["strMeasure" + i] || "").trim();
-    if (name) ingredients.push(measure ? `${name} — ${measure}` : name);
-  }
-  const steps = (m.strInstructions || "")
-    .split(/\r?\n/)
-    .map(s => s.replace(/^(step\s*)?\d+[.):]?\s*/i, "").trim())
-    .filter(s => s.length > 3);
-
-  return {
-    id: "web" + m.idMeal,
-    webId: m.idMeal,
-    source: "web",
-    title: m.strMeal,
-    image: m.strMealThumb,
-    subtitle: [m.strArea, m.strCategory].filter(Boolean).join(" · "),
-    ingredients,
-    steps,
-    note: "Рецепт из международной базы TheMealDB (на английском). Можно перевести кнопкой перевода в браузере.",
-    link: m.strSource || m.strYoutube || ""
-  };
 }
 
 function shuffle(arr) {
@@ -257,4 +257,4 @@ function shuffle(arr) {
 }
 
 // ---------- Старт ----------
-startBrowse();
+runSearch();

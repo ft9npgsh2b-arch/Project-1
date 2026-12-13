@@ -48,7 +48,7 @@ form.addEventListener("submit", e => {
     id: editingId || "my" + Date.now(), // уникальный номер по текущему времени
     title: document.getElementById("f-title").value.trim(),
     time: Number(document.getElementById("f-time").value) || "",
-    emoji: document.getElementById("f-emoji").value || "🍽️",
+    pic: document.getElementById("f-pic").value,
     ingredients: lines("f-ingredients"),
     steps: lines("f-steps"),
     note: document.getElementById("f-note").value.trim(),
@@ -86,7 +86,7 @@ function startEdit(recipe) {
   editingId = recipe.id;
   document.getElementById("f-title").value = recipe.title;
   document.getElementById("f-time").value = recipe.time || "";
-  document.getElementById("f-emoji").value = recipe.emoji || "🍽️";
+  document.getElementById("f-pic").value = recipe.pic || guessPicture(recipe);
   document.getElementById("f-ingredients").value = recipe.ingredients.join("\n");
   document.getElementById("f-steps").value = recipe.steps.join("\n");
   document.getElementById("f-note").value = recipe.note || "";
@@ -102,7 +102,7 @@ function deleteRecipe(recipe, btn) {
   if (!btn.dataset.sure) {
     btn.dataset.sure = "1";
     btn.textContent = "Точно удалить?";
-    setTimeout(() => { delete btn.dataset.sure; btn.textContent = "🗑 Удалить"; }, 3000);
+    setTimeout(() => { delete btn.dataset.sure; btn.textContent = "Удалить"; }, 3000);
     return;
   }
   saveMyRecipes(loadMyRecipes().filter(r => r.id !== recipe.id));
@@ -122,8 +122,8 @@ function renderList() {
 
     const actions = document.createElement("div");
     actions.className = "card-actions";
-    actions.innerHTML = `<button class="btn-small">✏️ Изменить</button>
-                         <button class="btn-small danger">🗑 Удалить</button>`;
+    actions.innerHTML = `<button class="btn-small">Изменить</button>
+                         <button class="btn-small danger">Удалить</button>`;
     actions.children[0].onclick = () => startEdit(r);
     actions.children[1].onclick = e => deleteRecipe(r, e.currentTarget);
     wrap.appendChild(actions);

@@ -1,6 +1,6 @@
 // ============================================================
 // ГЕНЕРАТОР РЕЦЕПТОВ
-// Идея простая: сортируем продукты по «группам» (как провода по цветам 😉),
+// Идея простая: сортируем продукты по «группам» (как провода по цветам),
 // а потом подставляем их в шаблоны блюд.
 // ============================================================
 
@@ -42,10 +42,10 @@ function generateRecipes(items) {
   const g = groupIngredients(items);
   const result = [];
   let n = 0;
-  const make = (title, emoji, time, ingredients, steps) => result.push({
-    id: "gen" + (n++), source: "gen", title, emoji, time,
+  const make = (title, pic, time, ingredients, steps) => result.push({
+    id: "gen" + (n++), source: "gen", title, pic, time,
     ingredients: [...new Set(ingredients)], steps,
-    note: "Этот рецепт придуман автоматически из твоих продуктов — пропорции на твой вкус 💛"
+    note: "Этот рецепт придуман автоматически из твоих продуктов — пропорции на твой вкус."
   });
 
   const veg = g.veg.slice(0, 3);
@@ -58,7 +58,7 @@ function generateRecipes(items) {
     const parts = [main, ...veg].filter(Boolean);
     make(
       `Сковорода: ${carb}, ${joinNice(parts)}`,
-      "🍛", 35,
+      "grain", 35,
       [carb, ...parts, cream, cheese, "соль", "масло"].filter(Boolean),
       [
         `Приготовь до готовности гарнир: ${carb}.`,
@@ -75,7 +75,7 @@ function generateRecipes(items) {
     const fill = [...g.protein.slice(0, 1), ...veg].filter(Boolean);
     make(
       fill.length ? `Фриттата: ${joinNice(fill)}` : "Пышный омлет",
-      "🍳", 20,
+      "eggs", 20,
       [g.egg[0], ...fill, cheese, cream, "соль"].filter(Boolean),
       [
         `Взбей яйца${cream ? ` вместе с продуктом «${cream}»` : ""} и щепоткой соли.`,
@@ -90,7 +90,7 @@ function generateRecipes(items) {
   if (veg.length >= 2) {
     make(
       `Салат: ${joinNice(veg)}`,
-      "🥗", 10,
+      "salad", 10,
       [...veg, g.protein[0], cheese, "масло", "соль"].filter(Boolean),
       [
         `Нарежь удобными кусочками: ${joinNice(veg)}.`,
@@ -106,7 +106,7 @@ function generateRecipes(items) {
     const base = g.protein[0];
     make(
       base ? `Домашний суп: ${base} и овощи` : "Овощной суп",
-      "🍲", 45,
+      "soup", 45,
       [base, ...g.carb.slice(0, 1), ...veg, "соль", "лавровый лист"].filter(Boolean),
       [
         base ? `Свари бульон (${base}) в 2 литрах воды, 25–30 минут.` : "Вскипяти 2 литра воды.",
@@ -122,7 +122,7 @@ function generateRecipes(items) {
     const layers = [...g.carb.slice(0, 1), ...g.protein.slice(0, 1), ...veg].filter(Boolean);
     make(
       `Запеканка: ${joinNice(layers)} под сыром`,
-      "🥘", 50,
+      "meat", 50,
       [...layers, cheese, cream || "сметана", "соль"],
       [
         "Разогрей духовку до 190 °C, смажь форму маслом.",
@@ -139,7 +139,7 @@ function generateRecipes(items) {
     const fruit = joinNice(g.fruit.slice(0, 2));
     make(
       `Нежный пирог: ${fruit}`,
-      "🥧", 50,
+      "pie", 50,
       [...g.fruit.slice(0, 2), g.egg[0] || "яйца", "мука", "сахар", ...g.dairy.slice(0, 1)],
       [
         "Взбей 3 яйца со стаканом сахара до светлой пышной массы.",
